@@ -1,15 +1,360 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+// schema.prisma
 
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
+}
+
+// ==========================================
+// ENUMS (Tipado Estricto para PostgreSQL)
+// ==========================================
+
+enum Role {
+  STUDENT
+  TEACHER
+  COORDINATOR
+}
+
+enum EnrollmentStatus {
+  ENROLLED   // Inscrita actualmente (Da acceso a Horario y Classroom)
+  WITHDRAWN  // Retirada en el semestre activo
+  PASSED     // Aprobada
+  FAILED     // Reprobada
+}
+
+enum RecordStatus {
+  PASSED
+  FAILED
+  IN_PROGRESS
+}
+
+enum DayOfWeek {
+  MONDAY
+  TUESDAY
+  WEDNESDAY
+  THURSDAY
+  FRIDAY
+  SATURDAY
+}
+
+enum MediaType {
+  VIDEO      // .mp4, .webm
+  AUDIO      // .webm, .mp3, .wav (Notas de voz)
+  IMAGE      // .webp, .png, .svg
+  DOCUMENT   // .pdf
+}
+
+enum DocumentType {
+  ENROLLMENT_RECORD // Registro de Inscripción
+  STUDY_CERTIFICATE // Constancia de Estudio
+  SCHEDULE_EXPORT   // Horario exportado
+}
+
+// ==========================================
+// NÚCLEO: USUARIOS Y ALMACENAMIENTO MULTIMEDIA
+// ==========================================
+
+model User {
+  id              String   @id @default(uuid())
+  nationalId      String   @unique // Cédula / Documento de identidad
+  email           String   @unique
+  passwordHash    String
+  firstName       String
+  lastName        String
+  role            Role     @default(STUDENT)
+  avatarId        String?  @unique
+  careerId        String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relaciones
+  avatar          MediaAsset?        @relation("UserAvatar", fields: [avatarId], references: [id], onDelete: SetNull)
+  career          Career?            @relation(fields: [careerId], references: [id])
+  
+  // Relaciones como Estudiante
+  enrollments     Enrollment[]
+  academicRecords AcademicRecord[]
+  submissions     Submission[]
+  documents       OfficialDocument[]
+
+  // Relaciones como Docente / Coordinador
+  taughtSections  Section[]          @relation("TeacherSections")
+  classroomPosts  ClassroomPost[]
+  feedbacksGiven  TeacherFeedback[]
+  newsPublished   InstitutionalNews[]
+
+  @@index([role])
+  @@index([careerId])
+}
+
+model MediaAsset {
+  id           String    @id @default(uuid())
+  fileName     String
+  fileUrl      String    // Ruta estática o URL de streaming
+  mimeType     String    // Ej: video/mp4, audio/webm, image/webp
+  mediaType    MediaType
+  sizeInBytes  Int       // Validado por Pipes en NestJS
+  durationSec  Int?      // Útil para notas de voz y videoclases en el reproductor
+  createdAt    DateTime  @default(now())
+
+  // Relaciones inversas donde se usa el archivo
+  userAvatar           User?                  @relation("UserAvatar")
+  newsItems            InstitutionalNews[]
+  officialDocuments    OfficialDocument[]
+  postAttachments      PostAttachment[]
+  submissionFiles      SubmissionAttachment[]
+  teacherVoiceNotes    TeacherFeedback[]      @relation("FeedbackVoiceNote")
+  teacherImageMarkups  TeacherFeedback[]      @relation("FeedbackImage")
+}
+
+// ==========================================
+// MÓDULO 1: GESTOR DE ESTUDIANTES Y PENSUM
+// ==========================================
+
+model Career {
+  id           String    @id @default(uuid())
+  code         String    @unique // Ej: ING-INF
+  name         String
+  totalCredits Int       // Para calcular progreso en el dashboard
+  
+  students     User[]
+  subjects     Subject[]
+}
+
+model Subject {
+  id          String   @id @default(uuid())
+  code        String   @unique // Ej: MAT-101
+  name        String
+  credits     Int      // Unidades de crédito (UC)
+  semester    Int      // Semestre ubicado en la malla (1 al 10)
+  careerId    String
+
+  career          Career                @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  prerequisites   SubjectPrerequisite[] @relation("SubjectNeeds")
+  isPrerequisiteFor SubjectPrerequisite[] @relation("SubjectUnlocks")
+  sections        Section[]
+  academicRecords AcademicRecord[]
+
+  @@index([careerId, semester])
+}
+
+// Tabla pivote para Prelaciones de la Malla Curricular
+model SubjectPrerequisite {
+  subjectId      String
+  prerequisiteId String
+
+  subject      Subject @relation("SubjectNeeds", fields: [subjectId], references: [id], onDelete: Cascade)
+  prerequisite Subject @relation("SubjectUnlocks", fields: [prerequisiteId], references: [id], onDelete: Cascade)
+
+  @@id([subjectId, prerequisiteId])
+}
+
+model AcademicTerm {
+  id        String   @id @default(uuid())
+  name      String   @unique // Ej: "2026-II"
+  startDate DateTime
+  endDate   DateTime
+  isActive  Boolean  @default(false)
+
+  sections          Section[]
+  academicRecords   AcademicRecord[]
+  officialDocuments OfficialDocument[]
+}
+
+// Historial académico para validar prelaciones y graficar avance de UC
+model AcademicRecord {
+  id         String       @id @default(uuid())
+  studentId  String
+  subjectId  String
+  termId     String
+  finalGrade Float?       // Escala 1-20 o 1-100
+  status     RecordStatus @default(IN_PROGRESS)
+  updatedAt  DateTime     @updatedAt
+
+  student User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  subject Subject      @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  term    AcademicTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+
+  @@unique([studentId, subjectId, termId])
+  @@index([studentId, status])
+}
+
+// Inscripción activa: Conecta al estudiante con la Sección (Horario + Classroom)
+model Enrollment {
+  id         String           @id @default(uuid())
+  studentId  String
+  sectionId  String
+  status     EnrollmentStatus @default(ENROLLED)
+  enrolledAt DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+
+  student User    @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  // Evita que un alumno se inscriba dos veces en la misma sección
+  @@unique([studentId, sectionId])
+  @@index([studentId, status])
+}
+
+model InstitutionalNews {
+  id          String   @id @default(uuid())
+  title       String
+  summary     String   @db.Text
+  authorId    String
+  mediaId     String   // Video informativo o banner de alta resolución
+  isPublished Boolean  @default(true)
+  publishedAt DateTime @default(now())
+
+  author User       @relation(fields: [authorId], references: [id])
+  media  MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+}
+
+model OfficialDocument {
+  id               String       @id @default(uuid())
+  verificationCode String       @unique @default(cuid()) // Para validación QR/código
+  studentId        String
+  termId           String
+  type             DocumentType
+  pdfAssetId       String?      // Si se guarda el PDF generado en almacenamiento
+  generatedAt      DateTime     @default(now())
+
+  student  User         @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  term     AcademicTerm @relation(fields: [termId], references: [id], onDelete: Cascade)
+  pdfAsset MediaAsset?  @relation(fields: [pdfAssetId], references: [id], onDelete: SetNull)
+}
+
+// ==========================================
+// MÓDULO 2: HORARIOS Y SECCIONES
+// ==========================================
+
+// La Sección es el puente entre la Materia, el Horario y el Aula Virtual (Classroom)
+model Section {
+  id          String   @id @default(uuid())
+  code        String   // Ej: "Sección 01", "D-02"
+  capacity    Int      @default(40)
+  colorHex    String   @default("#3B82F6") // Color en el lienzo visual de Horarios
+  subjectId   String
+  termId      String
+  teacherId   String
+
+  subject        Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+  term           AcademicTerm    @relation(fields: [termId], references: [id], onDelete: Cascade)
+  teacher        User            @relation("TeacherSections", fields: [teacherId], references: [id])
+  
+  scheduleBlocks ScheduleBlock[]
+  enrollments    Enrollment[]
+  classroomPosts ClassroomPost[]
+  assignments    Assignment[]
+
+  @@unique([subjectId, termId, code])
+  @@index([termId])
+}
+
+model ScheduleBlock {
+  id        String    @id @default(uuid())
+  sectionId String
+  dayOfWeek DayOfWeek
+  startTime String    // Formato 24h "07:30" (Facilita comparación lexicográfica de colisiones)
+  endTime   String    // Formato 24h "09:10"
+  classroom String    // Ej: "Lab 3", "Aula A-12"
+
+  section Section @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+
+  @@index([sectionId, dayOfWeek])
+}
+
+// ==========================================
+// MÓDULO 3: CLASSROOM MULTIMEDIA
+// ==========================================
+
+// Publicaciones en el muro del aula (Videoclases, infografías, anuncios)
+model ClassroomPost {
+  id        String   @id @default(uuid())
+  sectionId String
+  authorId  String
+  title     String
+  content   String   @db.Text
+  createdAt DateTime @default(now())
+
+  section     Section          @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  author      User             @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  attachments PostAttachment[]
+
+  @@index([sectionId, createdAt])
+}
+
+model PostAttachment {
+  postId  String
+  mediaId String
+
+  post  ClassroomPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+  media MediaAsset    @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([postId, mediaId])
+}
+
+// Asignaciones / Evaluaciones prácticas creadas por el docente
+model Assignment {
+  id          String   @id @default(uuid())
+  sectionId   String
+  title       String
+  description String   @db.Text
+  dueDate     DateTime
+  maxScore    Float    @default(20.0)
+  weightPct   Float    // Peso porcentual en la nota de la materia (Ej: 25%)
+  createdAt   DateTime @default(now())
+
+  section     Section      @relation(fields: [sectionId], references: [id], onDelete: Cascade)
+  submissions Submission[]
+
+  @@index([sectionId, dueDate])
+}
+
+// Entregas demostrativas de los estudiantes (Videos/Imágenes)
+model Submission {
+  id           String   @id @default(uuid())
+  assignmentId String
+  studentId    String
+  comment      String?  @db.Text
+  submittedAt  DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  assignment  Assignment             @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student     User                   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  attachments SubmissionAttachment[]
+  feedback    TeacherFeedback?
+
+  // Un estudiante realiza una única entrega formal por asignación
+  @@unique([assignmentId, studentId])
+}
+
+model SubmissionAttachment {
+  submissionId String
+  mediaId      String
+
+  submission Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  media      MediaAsset @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+
+  @@id([submissionId, mediaId])
+}
+
+// Evaluación docente con soporte nativo para Notas de Voz e Imagen
+model TeacherFeedback {
+  id                String   @id @default(uuid())
+  submissionId      String   @unique
+  teacherId         String
+  score             Float    // Calificación numérica
+  textComment       String?  @db.Text
+  voiceNoteAssetId  String?  @unique // Nota de voz grabada desde el navegador (.webm / .mp3)
+  annotatedImageId  String?  @unique // Captura o imagen con correcciones visuales
+  gradedAt          DateTime @default(now())
+
+  submission     Submission  @relation(fields: [submissionId], references: [id], onDelete: Cascade)
+  teacher        User        @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  voiceNote      MediaAsset? @relation("FeedbackVoiceNote", fields: [voiceNoteAssetId], references: [id], onDelete: SetNull)
+  annotatedImage MediaAsset? @relation("FeedbackImage", fields: [annotatedImageId], references: [id], onDelete: SetNull)
 }
