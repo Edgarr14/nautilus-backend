@@ -1,26 +1,3 @@
-/*
-  Warnings:
-
-  - You are about to drop the `AcademicRecord` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `AcademicTerm` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Assignment` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Career` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `ClassroomPost` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Enrollment` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `InstitutionalNews` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `MediaAsset` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `OfficialDocument` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `PostAttachment` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `ScheduleBlock` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Section` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Subject` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `SubjectPrerequisite` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `Submission` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `SubmissionAttachment` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `TeacherFeedback` table. If the table is not empty, all the data it contains will be lost.
-  - You are about to drop the `User` table. If the table is not empty, all the data it contains will be lost.
-
-*/
 -- CreateEnum
 CREATE TYPE "role" AS ENUM ('STUDENT', 'TEACHER', 'COORDINATOR');
 
@@ -39,185 +16,18 @@ CREATE TYPE "media_type" AS ENUM ('VIDEO', 'AUDIO', 'IMAGE', 'DOCUMENT');
 -- CreateEnum
 CREATE TYPE "document_type" AS ENUM ('ENROLLMENT_RECORD', 'STUDY_CERTIFICATE', 'SCHEDULE_EXPORT');
 
--- DropForeignKey
-ALTER TABLE "AcademicRecord" DROP CONSTRAINT "AcademicRecord_studentId_fkey";
-
--- DropForeignKey
-ALTER TABLE "AcademicRecord" DROP CONSTRAINT "AcademicRecord_subjectId_fkey";
-
--- DropForeignKey
-ALTER TABLE "AcademicRecord" DROP CONSTRAINT "AcademicRecord_termId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Assignment" DROP CONSTRAINT "Assignment_sectionId_fkey";
-
--- DropForeignKey
-ALTER TABLE "ClassroomPost" DROP CONSTRAINT "ClassroomPost_authorId_fkey";
-
--- DropForeignKey
-ALTER TABLE "ClassroomPost" DROP CONSTRAINT "ClassroomPost_sectionId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Enrollment" DROP CONSTRAINT "Enrollment_sectionId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Enrollment" DROP CONSTRAINT "Enrollment_studentId_fkey";
-
--- DropForeignKey
-ALTER TABLE "InstitutionalNews" DROP CONSTRAINT "InstitutionalNews_authorId_fkey";
-
--- DropForeignKey
-ALTER TABLE "InstitutionalNews" DROP CONSTRAINT "InstitutionalNews_mediaId_fkey";
-
--- DropForeignKey
-ALTER TABLE "OfficialDocument" DROP CONSTRAINT "OfficialDocument_pdfAssetId_fkey";
-
--- DropForeignKey
-ALTER TABLE "OfficialDocument" DROP CONSTRAINT "OfficialDocument_studentId_fkey";
-
--- DropForeignKey
-ALTER TABLE "OfficialDocument" DROP CONSTRAINT "OfficialDocument_termId_fkey";
-
--- DropForeignKey
-ALTER TABLE "PostAttachment" DROP CONSTRAINT "PostAttachment_mediaId_fkey";
-
--- DropForeignKey
-ALTER TABLE "PostAttachment" DROP CONSTRAINT "PostAttachment_postId_fkey";
-
--- DropForeignKey
-ALTER TABLE "ScheduleBlock" DROP CONSTRAINT "ScheduleBlock_sectionId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Section" DROP CONSTRAINT "Section_subjectId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Section" DROP CONSTRAINT "Section_teacherId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Section" DROP CONSTRAINT "Section_termId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Subject" DROP CONSTRAINT "Subject_careerId_fkey";
-
--- DropForeignKey
-ALTER TABLE "SubjectPrerequisite" DROP CONSTRAINT "SubjectPrerequisite_prerequisiteId_fkey";
-
--- DropForeignKey
-ALTER TABLE "SubjectPrerequisite" DROP CONSTRAINT "SubjectPrerequisite_subjectId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Submission" DROP CONSTRAINT "Submission_assignmentId_fkey";
-
--- DropForeignKey
-ALTER TABLE "Submission" DROP CONSTRAINT "Submission_studentId_fkey";
-
--- DropForeignKey
-ALTER TABLE "SubmissionAttachment" DROP CONSTRAINT "SubmissionAttachment_mediaId_fkey";
-
--- DropForeignKey
-ALTER TABLE "SubmissionAttachment" DROP CONSTRAINT "SubmissionAttachment_submissionId_fkey";
-
--- DropForeignKey
-ALTER TABLE "TeacherFeedback" DROP CONSTRAINT "TeacherFeedback_annotatedImageId_fkey";
-
--- DropForeignKey
-ALTER TABLE "TeacherFeedback" DROP CONSTRAINT "TeacherFeedback_submissionId_fkey";
-
--- DropForeignKey
-ALTER TABLE "TeacherFeedback" DROP CONSTRAINT "TeacherFeedback_teacherId_fkey";
-
--- DropForeignKey
-ALTER TABLE "TeacherFeedback" DROP CONSTRAINT "TeacherFeedback_voiceNoteAssetId_fkey";
-
--- DropForeignKey
-ALTER TABLE "User" DROP CONSTRAINT "User_avatarId_fkey";
-
--- DropForeignKey
-ALTER TABLE "User" DROP CONSTRAINT "User_careerId_fkey";
-
--- DropTable
-DROP TABLE "AcademicRecord";
-
--- DropTable
-DROP TABLE "AcademicTerm";
-
--- DropTable
-DROP TABLE "Assignment";
-
--- DropTable
-DROP TABLE "Career";
-
--- DropTable
-DROP TABLE "ClassroomPost";
-
--- DropTable
-DROP TABLE "Enrollment";
-
--- DropTable
-DROP TABLE "InstitutionalNews";
-
--- DropTable
-DROP TABLE "MediaAsset";
-
--- DropTable
-DROP TABLE "OfficialDocument";
-
--- DropTable
-DROP TABLE "PostAttachment";
-
--- DropTable
-DROP TABLE "ScheduleBlock";
-
--- DropTable
-DROP TABLE "Section";
-
--- DropTable
-DROP TABLE "Subject";
-
--- DropTable
-DROP TABLE "SubjectPrerequisite";
-
--- DropTable
-DROP TABLE "Submission";
-
--- DropTable
-DROP TABLE "SubmissionAttachment";
-
--- DropTable
-DROP TABLE "TeacherFeedback";
-
--- DropTable
-DROP TABLE "User";
-
--- DropEnum
-DROP TYPE "DayOfWeek";
-
--- DropEnum
-DROP TYPE "DocumentType";
-
--- DropEnum
-DROP TYPE "EnrollmentStatus";
-
--- DropEnum
-DROP TYPE "MediaType";
-
--- DropEnum
-DROP TYPE "RecordStatus";
-
--- DropEnum
-DROP TYPE "Role";
-
 -- CreateTable
 CREATE TABLE "users" (
-    "id" TEXT NOT NULL,
+    "id" UUID NOT NULL,
     "national_id" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "password_hash" TEXT NOT NULL,
     "first_name" TEXT NOT NULL,
     "last_name" TEXT NOT NULL,
     "role" "role" NOT NULL DEFAULT 'STUDENT',
-    "avatar_media_asset_id" TEXT,
-    "career_id" TEXT,
+    "avatar_media_asset_id" INTEGER,
+    "career_id" INTEGER,
+    "mention_id" INTEGER,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -226,7 +36,7 @@ CREATE TABLE "users" (
 
 -- CreateTable
 CREATE TABLE "media_assets" (
-    "id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
     "file_name" TEXT NOT NULL,
     "file_url" TEXT NOT NULL,
     "mime_type" TEXT NOT NULL,
@@ -240,7 +50,7 @@ CREATE TABLE "media_assets" (
 
 -- CreateTable
 CREATE TABLE "careers" (
-    "id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
     "code" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "total_credits" INTEGER NOT NULL,
@@ -251,13 +61,23 @@ CREATE TABLE "careers" (
 );
 
 -- CreateTable
+CREATE TABLE "mentions" (
+    "id" SERIAL NOT NULL,
+    "name" TEXT NOT NULL,
+    "career_id" INTEGER NOT NULL,
+
+    CONSTRAINT "mentions_pkey" PRIMARY KEY ("id")
+);
+
+-- CreateTable
 CREATE TABLE "subjects" (
-    "id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
     "code" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "credits" INTEGER NOT NULL,
     "semester" INTEGER NOT NULL,
-    "career_id" TEXT NOT NULL,
+    "career_id" INTEGER NOT NULL,
+    "mention_id" INTEGER,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -266,15 +86,15 @@ CREATE TABLE "subjects" (
 
 -- CreateTable
 CREATE TABLE "subject_prerequisites" (
-    "subject_id" TEXT NOT NULL,
-    "prerequisite_subject_id" TEXT NOT NULL,
+    "subject_id" INTEGER NOT NULL,
+    "prerequisite_subject_id" INTEGER NOT NULL,
 
     CONSTRAINT "subject_prerequisites_pkey" PRIMARY KEY ("subject_id","prerequisite_subject_id")
 );
 
 -- CreateTable
 CREATE TABLE "academic_terms" (
-    "id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
     "name" TEXT NOT NULL,
     "start_date" TIMESTAMP(3) NOT NULL,
     "end_date" TIMESTAMP(3) NOT NULL,
@@ -287,10 +107,10 @@ CREATE TABLE "academic_terms" (
 
 -- CreateTable
 CREATE TABLE "academic_records" (
-    "id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "subject_id" TEXT NOT NULL,
-    "academic_term_id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
+    "user_id" UUID NOT NULL,
+    "subject_id" INTEGER NOT NULL,
+    "academic_term_id" INTEGER NOT NULL,
     "final_grade" DOUBLE PRECISION,
     "status" "record_status" NOT NULL DEFAULT 'IN_PROGRESS',
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -301,9 +121,9 @@ CREATE TABLE "academic_records" (
 
 -- CreateTable
 CREATE TABLE "enrollments" (
-    "id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "section_id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
+    "user_id" UUID NOT NULL,
+    "section_id" INTEGER NOT NULL,
     "status" "enrollment_status" NOT NULL DEFAULT 'ENROLLED',
     "enrolled_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -313,11 +133,11 @@ CREATE TABLE "enrollments" (
 
 -- CreateTable
 CREATE TABLE "institutional_news" (
-    "id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
     "title" TEXT NOT NULL,
     "summary" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "media_asset_id" TEXT NOT NULL,
+    "user_id" UUID NOT NULL,
+    "media_asset_id" INTEGER NOT NULL,
     "is_published" BOOLEAN NOT NULL DEFAULT true,
     "published_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -327,12 +147,12 @@ CREATE TABLE "institutional_news" (
 
 -- CreateTable
 CREATE TABLE "official_documents" (
-    "id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
     "verification_code" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
-    "academic_term_id" TEXT NOT NULL,
+    "user_id" UUID NOT NULL,
+    "academic_term_id" INTEGER NOT NULL,
     "type" "document_type" NOT NULL,
-    "media_asset_id" TEXT,
+    "media_asset_id" INTEGER,
     "generated_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "official_documents_pkey" PRIMARY KEY ("id")
@@ -340,13 +160,13 @@ CREATE TABLE "official_documents" (
 
 -- CreateTable
 CREATE TABLE "sections" (
-    "id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
     "code" TEXT NOT NULL,
     "capacity" INTEGER NOT NULL DEFAULT 40,
     "color_hex" TEXT NOT NULL DEFAULT '#3B82F6',
-    "subject_id" TEXT NOT NULL,
-    "academic_term_id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
+    "subject_id" INTEGER NOT NULL,
+    "academic_term_id" INTEGER NOT NULL,
+    "user_id" UUID NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -355,8 +175,8 @@ CREATE TABLE "sections" (
 
 -- CreateTable
 CREATE TABLE "schedule_blocks" (
-    "id" TEXT NOT NULL,
-    "section_id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
+    "section_id" INTEGER NOT NULL,
     "day_of_week" "day_of_week" NOT NULL,
     "start_time" TEXT NOT NULL,
     "end_time" TEXT NOT NULL,
@@ -367,9 +187,9 @@ CREATE TABLE "schedule_blocks" (
 
 -- CreateTable
 CREATE TABLE "classroom_posts" (
-    "id" TEXT NOT NULL,
-    "section_id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
+    "section_id" INTEGER NOT NULL,
+    "user_id" UUID NOT NULL,
     "title" TEXT NOT NULL,
     "content" TEXT NOT NULL,
     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -380,16 +200,16 @@ CREATE TABLE "classroom_posts" (
 
 -- CreateTable
 CREATE TABLE "post_attachments" (
-    "classroom_post_id" TEXT NOT NULL,
-    "media_asset_id" TEXT NOT NULL,
+    "classroom_post_id" INTEGER NOT NULL,
+    "media_asset_id" INTEGER NOT NULL,
 
     CONSTRAINT "post_attachments_pkey" PRIMARY KEY ("classroom_post_id","media_asset_id")
 );
 
 -- CreateTable
 CREATE TABLE "assignments" (
-    "id" TEXT NOT NULL,
-    "section_id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
+    "section_id" INTEGER NOT NULL,
     "title" TEXT NOT NULL,
     "description" TEXT NOT NULL,
     "due_date" TIMESTAMP(3) NOT NULL,
@@ -403,9 +223,9 @@ CREATE TABLE "assignments" (
 
 -- CreateTable
 CREATE TABLE "submissions" (
-    "id" TEXT NOT NULL,
-    "assignment_id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
+    "assignment_id" INTEGER NOT NULL,
+    "user_id" UUID NOT NULL,
     "comment" TEXT,
     "submitted_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
@@ -415,21 +235,21 @@ CREATE TABLE "submissions" (
 
 -- CreateTable
 CREATE TABLE "submission_attachments" (
-    "submission_id" TEXT NOT NULL,
-    "media_asset_id" TEXT NOT NULL,
+    "submission_id" INTEGER NOT NULL,
+    "media_asset_id" INTEGER NOT NULL,
 
     CONSTRAINT "submission_attachments_pkey" PRIMARY KEY ("submission_id","media_asset_id")
 );
 
 -- CreateTable
 CREATE TABLE "teacher_feedbacks" (
-    "id" TEXT NOT NULL,
-    "submission_id" TEXT NOT NULL,
-    "user_id" TEXT NOT NULL,
+    "id" SERIAL NOT NULL,
+    "submission_id" INTEGER NOT NULL,
+    "user_id" UUID NOT NULL,
     "score" DOUBLE PRECISION NOT NULL,
     "text_comment" TEXT,
-    "voice_note_media_asset_id" TEXT,
-    "annotated_image_media_asset_id" TEXT,
+    "voice_note_media_asset_id" INTEGER,
+    "annotated_image_media_asset_id" INTEGER,
     "graded_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(3) NOT NULL,
 
@@ -453,6 +273,9 @@ CREATE INDEX "users_career_id_idx" ON "users"("career_id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "careers_code_key" ON "careers"("code");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "mentions_name_key" ON "mentions"("name");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "subjects_code_key" ON "subjects"("code");
@@ -524,7 +347,16 @@ ALTER TABLE "users" ADD CONSTRAINT "users_avatar_media_asset_id_fkey" FOREIGN KE
 ALTER TABLE "users" ADD CONSTRAINT "users_career_id_fkey" FOREIGN KEY ("career_id") REFERENCES "careers"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "users" ADD CONSTRAINT "users_mention_id_fkey" FOREIGN KEY ("mention_id") REFERENCES "mentions"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "mentions" ADD CONSTRAINT "mentions_career_id_fkey" FOREIGN KEY ("career_id") REFERENCES "careers"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "subjects" ADD CONSTRAINT "subjects_career_id_fkey" FOREIGN KEY ("career_id") REFERENCES "careers"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "subjects" ADD CONSTRAINT "subjects_mention_id_fkey" FOREIGN KEY ("mention_id") REFERENCES "mentions"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "subject_prerequisites" ADD CONSTRAINT "subject_prerequisites_subject_id_fkey" FOREIGN KEY ("subject_id") REFERENCES "subjects"("id") ON DELETE CASCADE ON UPDATE CASCADE;

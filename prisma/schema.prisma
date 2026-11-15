@@ -70,21 +70,23 @@ enum DocumentType {
 // ==========================================
 
 model User {
-  id                 String   @id @default(uuid())
+  id                 String   @id @default(uuid()) @db.Uuid
   nationalId         String   @unique @map("national_id")
   email              String   @unique
   passwordHash       String   @map("password_hash")
   firstName          String   @map("first_name")
   lastName           String   @map("last_name")
   role               Role     @default(STUDENT)
-  avatarMediaAssetId String?  @unique @map("avatar_media_asset_id")
-  careerId           String?  @map("career_id")
+  avatarMediaAssetId Int?  @unique @map("avatar_media_asset_id")
+  careerId           Int?  @map("career_id")
+  mentionId          Int?  @map("mention_id")
   createdAt          DateTime @default(now()) @map("created_at")
   updatedAt          DateTime @updatedAt @map("updated_at")
 
   // Relaciones base
   avatar             MediaAsset?         @relation("UserAvatar", fields: [avatarMediaAssetId], references: [id], onDelete: SetNull)
   career             Career?             @relation(fields: [careerId], references: [id], onDelete: SetNull)
+  mention            Mention?            @relation(fields: [mentionId],references: [id], onDelete: SetNull)
 
   // Relaciones de actividad (Estudiante / Docente / Coordinador)
   enrollments        Enrollment[]
@@ -102,7 +104,7 @@ model User {
 }
 
 model MediaAsset {
-  id          String    @id @default(uuid())
+  id          Int       @id @default(autoincrement())
   fileName    String    @map("file_name")
   fileUrl     String    @map("file_url")
   mimeType    String    @map("mime_type")
@@ -128,7 +130,7 @@ model MediaAsset {
 // ==========================================
 
 model Career {
-  id           String   @id @default(uuid())
+  id           Int   @id @default(autoincrement())
   code         String   @unique
   name         String
   totalCredits Int      @map("total_credits")
@@ -137,33 +139,51 @@ model Career {
 
   users        User[]
   subjects     Subject[]
+  mentions     Mention[]
 
   @@map("careers")
 }
 
+model Mention {
+  id           Int      @id @default(autoincrement()) 
+  name         String   
+  careerId     Int      @map("career_id")
+
+  career       Career   @relation(fields: [careerId], references: [id], onDelete: Cascade)
+
+  users        User[]
+  subjects     Subject[]
+
+  @@unique([careerId,name])
+  @@map("mentions")
+}
+
 model Subject {
-  id        String   @id @default(uuid())
-  code      String   @unique
+  id        Int      @id @default(autoincrement())
+  code      String   
   name      String
   credits   Int
   semester  Int
-  careerId  String   @map("career_id")
+  careerId  Int   @map("career_id")
+  mentionId Int?  @map("mention_id")
   createdAt DateTime @default(now()) @map("created_at")
   updatedAt DateTime @updatedAt @map("updated_at")
 
   career            Career                @relation(fields: [careerId], references: [id], onDelete: Cascade)
+  mention           Mention?              @relation(fields: [mentionId],references: [id], onDelete: Cascade)
   prerequisites     SubjectPrerequisite[] @relation("SubjectNeeds")
   unlockedSubjects  SubjectPrerequisite[] @relation("SubjectUnlocks")
   sections          Section[]
   academicRecords   AcademicRecord[]
 
+  @@unique([careerId,code])
   @@index([careerId, semester])
   @@map("subjects")
 }
 
 model SubjectPrerequisite {
-  subjectId             String @map("subject_id")
-  prerequisiteSubjectId String @map("prerequisite_subject_id")
+  subjectId             Int @map("subject_id")
+  prerequisiteSubjectId Int @map("prerequisite_subject_id")
 
   subject               Subject @relation("SubjectNeeds", fields: [subjectId], references: [id], onDelete: Cascade)
   prerequisiteSubject   Subject @relation("SubjectUnlocks", fields: [prerequisiteSubjectId], references: [id], onDelete: Cascade)
@@ -173,7 +193,7 @@ model SubjectPrerequisite {
 }
 
 model AcademicTerm {
-  id        String   @id @default(uuid())
+  id        Int      @id @default(autoincrement())
   name      String   @unique
   startDate DateTime @map("start_date")
   endDate   DateTime @map("end_date")
@@ -189,10 +209,10 @@ model AcademicTerm {
 }
 
 model AcademicRecord {
-  id             String       @id @default(uuid())
-  userId         String       @map("user_id")
-  subjectId      String       @map("subject_id")
-  academicTermId String       @map("academic_term_id")
+  id             Int          @id @default(autoincrement())
+  userId         String       @db.Uuid @map("user_id")
+  subjectId      Int          @map("subject_id")
+  academicTermId Int          @map("academic_term_id")
   finalGrade     Float?       @map("final_grade")
   status         RecordStatus @default(IN_PROGRESS)
   createdAt      DateTime     @default(now()) @map("created_at")
@@ -208,9 +228,9 @@ model AcademicRecord {
 }
 
 model Enrollment {
-  id         String           @id @default(uuid())
-  userId     String           @map("user_id")
-  sectionId  String           @map("section_id")
+  id         Int              @id @default(autoincrement())
+  userId     String           @db.Uuid @map("user_id")
+  sectionId  Int           @map("section_id")
   status     EnrollmentStatus @default(ENROLLED)
   enrolledAt DateTime         @default(now()) @map("enrolled_at")
   updatedAt  DateTime         @updatedAt @map("updated_at")
@@ -224,11 +244,11 @@ model Enrollment {
 }
 
 model InstitutionalNews {
-  id           String   @id @default(uuid())
+  id           Int      @id @default(autoincrement())
   title        String
   summary      String   @db.Text
-  userId       String   @map("user_id")
-  mediaAssetId String   @map("media_asset_id")
+  userId       String   @db.Uuid @map("user_id")
+  mediaAssetId Int   @map("media_asset_id")
   isPublished  Boolean  @default(true) @map("is_published")
   publishedAt  DateTime @default(now()) @map("published_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
@@ -240,12 +260,12 @@ model InstitutionalNews {
 }
 
 model OfficialDocument {
-  id               String       @id @default(uuid())
+  id               Int          @id @default(autoincrement())
   verificationCode String       @unique @default(cuid()) @map("verification_code")
-  userId           String       @map("user_id")
-  academicTermId   String       @map("academic_term_id")
+  userId           String       @db.Uuid @map("user_id")
+  academicTermId   Int       @map("academic_term_id")
   type             DocumentType
-  mediaAssetId     String?      @map("media_asset_id")
+  mediaAssetId     Int?      @map("media_asset_id")
   generatedAt      DateTime     @default(now()) @map("generated_at")
 
   user             User         @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -261,13 +281,13 @@ model OfficialDocument {
 // ==========================================
 
 model Section {
-  id             String   @id @default(uuid())
+  id             Int      @id @default(autoincrement())
   code           String
   capacity       Int      @default(40)
   colorHex       String   @default("#3B82F6") @map("color_hex")
-  subjectId      String   @map("subject_id")
-  academicTermId String   @map("academic_term_id")
-  userId         String   @map("user_id") // Docente asignado a la sección
+  subjectId      Int      @map("subject_id")
+  academicTermId Int      @map("academic_term_id")
+  userId         String   @db.Uuid @map("user_id") // Docente asignado a la sección
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
@@ -287,8 +307,8 @@ model Section {
 }
 
 model ScheduleBlock {
-  id        String    @id @default(uuid())
-  sectionId String    @map("section_id")
+  id        Int       @id @default(autoincrement())
+  sectionId Int    @map("section_id")
   dayOfWeek DayOfWeek @map("day_of_week")
   startTime String    @map("start_time") // Formato "07:30"
   endTime   String    @map("end_time")   // Formato "09:10"
@@ -305,9 +325,9 @@ model ScheduleBlock {
 // ==========================================
 
 model ClassroomPost {
-  id        String   @id @default(uuid())
-  sectionId String   @map("section_id")
-  userId    String   @map("user_id")
+  id        Int      @id @default(autoincrement())
+  sectionId Int      @map("section_id")
+  userId    String   @db.Uuid @map("user_id")
   title     String
   content   String   @db.Text
   createdAt DateTime @default(now()) @map("created_at")
@@ -322,8 +342,8 @@ model ClassroomPost {
 }
 
 model PostAttachment {
-  classroomPostId String @map("classroom_post_id")
-  mediaAssetId    String @map("media_asset_id")
+  classroomPostId Int @map("classroom_post_id")
+  mediaAssetId    Int @map("media_asset_id")
 
   classroomPost   ClassroomPost @relation(fields: [classroomPostId], references: [id], onDelete: Cascade)
   mediaAsset      MediaAsset    @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
@@ -333,8 +353,8 @@ model PostAttachment {
 }
 
 model Assignment {
-  id          String   @id @default(uuid())
-  sectionId   String   @map("section_id")
+  id          Int      @id @default(autoincrement()) 
+  sectionId   Int   @map("section_id")
   title       String
   description String   @db.Text
   dueDate     DateTime @map("due_date")
@@ -351,9 +371,9 @@ model Assignment {
 }
 
 model Submission {
-  id           String   @id @default(uuid())
-  assignmentId String   @map("assignment_id")
-  userId       String   @map("user_id")
+  id           Int      @id @default(autoincrement())
+  assignmentId Int      @map("assignment_id")
+  userId       String   @db.Uuid @map("user_id")
   comment      String?  @db.Text
   submittedAt  DateTime @default(now()) @map("submitted_at")
   updatedAt    DateTime @updatedAt @map("updated_at")
@@ -369,8 +389,8 @@ model Submission {
 }
 
 model SubmissionAttachment {
-  submissionId String @map("submission_id")
-  mediaAssetId String @map("media_asset_id")
+  submissionId Int @map("submission_id")
+  mediaAssetId Int @map("media_asset_id")
 
   submission   Submission @relation(fields: [submissionId], references: [id], onDelete: Cascade)
   mediaAsset   MediaAsset @relation(fields: [mediaAssetId], references: [id], onDelete: Cascade)
@@ -380,13 +400,13 @@ model SubmissionAttachment {
 }
 
 model TeacherFeedback {
-  id                         String   @id @default(uuid())
-  submissionId               String   @unique @map("submission_id")
-  userId                     String   @map("user_id") // Docente que califica
+  id                         Int      @id @default(autoincrement())
+  submissionId               Int      @unique @map("submission_id")
+  userId                     String   @db.Uuid @map("user_id") // Docente que califica
   score                      Float
   textComment                String?  @map("text_comment") @db.Text
-  voiceNoteMediaAssetId      String?  @unique @map("voice_note_media_asset_id")
-  annotatedImageMediaAssetId String?  @unique @map("annotated_image_media_asset_id")
+  voiceNoteMediaAssetId      Int?  @unique @map("voice_note_media_asset_id")
+  annotatedImageMediaAssetId Int?  @unique @map("annotated_image_media_asset_id")
   gradedAt                   DateTime @default(now()) @map("graded_at")
   updatedAt                  DateTime @updatedAt @map("updated_at")
 
