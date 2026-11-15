@@ -3,7 +3,6 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module.js';
-import { AuthModuleModule } from './auth-module/auth-module.module.js';
 import { AuthModule } from './auth/auth.module.js';
 
 @Module({
@@ -12,7 +11,6 @@ import { AuthModule } from './auth/auth.module.js';
       isGlobal: true,
     }),
     PrismaModule,
-    AuthModuleModule,
     AuthModule,
   ],
   controllers: [AppController],

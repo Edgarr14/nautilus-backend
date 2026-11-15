@@ -73,9 +73,11 @@ model User {
   id                 String   @id @default(uuid()) @db.Uuid
   nationalId         String   @unique @map("national_id")
   email              String   @unique
+  phoneNumber        String   @map("phone_number")
   passwordHash       String   @map("password_hash")
   firstName          String   @map("first_name")
   lastName           String   @map("last_name")
+  birthDate          DateTime @db.Date @map("birth_date")     
   role               Role     @default(STUDENT)
   avatarMediaAssetId Int?  @unique @map("avatar_media_asset_id")
   careerId           Int?  @map("career_id")
