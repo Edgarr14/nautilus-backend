@@ -579,6 +579,8 @@ async function main() {
   let totalSubjects = 0;
   let totalPrereqs = 0;
 
+  
+
   for (const careerDef of CATALOG) {
     // 1. Upsert de la Carrera
     const career = await prisma.career.upsert({
@@ -674,6 +676,22 @@ async function main() {
   console.log(
     `🎉 Catálogo UMC listo: 5 carreras, ${totalMentions} menciones, ${totalSubjects} asignaturas y ${totalPrereqs} prelaciones.`,
   );
+
+  console.log('🚀 Iniciando upsert de Semestre HISTÓRICO...');
+  
+  await prisma.academicTerm.upsert({
+    where:{name:'HISTORICO'},
+    update: {},
+    create: {
+      name: 'HISTORICO',
+      isActive: false,
+      startDate: new Date('2000-01-01'),
+      endDate: new Date('2000-01-02')
+    }
+  })
+
+  console.log('✅ Semestre HISTÓRICO cargado exitosamente.');
+
 }
 
 main()

@@ -1,5 +1,5 @@
 import { Type } from "class-transformer";
-import { IsDate, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, Min, MinLength } from "class-validator";
+import { ArrayUnique, IsArray, IsDate, IsEmail, IsInt, IsNotEmpty, IsOptional, IsString, Matches, Max, Min, MinLength } from "class-validator";
 
 
 export class RegisterDto {
@@ -35,4 +35,10 @@ export class RegisterDto {
     @IsOptional()
     @IsInt()
     mentionId?: number
+
+    @IsOptional()
+    @IsArray()
+    @IsInt({each: true})
+    @ArrayUnique()
+    approvedSubjectsIds?: number[]
 }
