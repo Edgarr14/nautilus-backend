@@ -79,7 +79,7 @@ export class AuthService {
     }
 
     async getProfile(userId: string){
-        return this.prisma.user.findUniqueOrThrow({where:{id:userId}})
+        return this.prisma.user.findUniqueOrThrow({where:{id:userId},include:{mention:true, career:true,academicRecords:{include:{subject:true}}}})
     }
 
 }

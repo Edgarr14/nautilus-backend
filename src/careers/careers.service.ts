@@ -15,7 +15,7 @@ export class CareersService {
                 subjects: {
                     orderBy:[{semester:'asc'},{code:'asc'}],
                     select:{
-                        id:true,code:true,name:true,semester:true,mentionId:true,credits:true,
+                        id:true,code:true,name:true,semester:true,mentionId:true,credits:true,type:true,
                         prerequisites: 
                             {select: {
                                 prerequisiteSubject: {

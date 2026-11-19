@@ -48,6 +48,11 @@ enum DayOfWeek {
   @@map("day_of_week")
 }
 
+enum SubjectType {
+  MANDATORY
+  ELECTIVE
+}
+
 enum MediaType {
   VIDEO    // .mp4, .webm
   AUDIO    // .webm, .mp3, .wav (Notas de voz)
@@ -166,6 +171,7 @@ model Subject {
   name      String
   credits   Int
   semester  Int
+  type      SubjectType @default(MANDATORY)
   careerId  Int   @map("career_id")
   mentionId Int?  @map("mention_id")
   createdAt DateTime @default(now()) @map("created_at")
