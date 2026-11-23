@@ -1,5 +1,6 @@
 // prisma/seed.ts
-import { PrismaClient, SubjectType } from '@prisma/client';
+import { PrismaClient, SubjectType, Role } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
@@ -588,6 +589,23 @@ async function main() {
       endDate: new Date('2000-01-02'),
     },
   });
+
+  await prisma.user.upsert({
+    where: { nationalId: '00000000'},
+    update: {},
+    create: {
+        nationalId: '00000000',
+        email: 'admin@umc.edu.ve',
+        passwordHash: await bcrypt.hash('Admin123*', 10),
+        role: Role.ADMIN,
+        phoneNumber: '00000000000',
+        firstName: 'Administrador',
+        lastName: 'Nautilus',
+        birthDate: new Date('2000-01-01'),
+        careerId: null,
+        mentionId: null
+    }
+  })
 
   let totalMentions = 0;
   let totalSubjects = 0;

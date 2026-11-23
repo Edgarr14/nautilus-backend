@@ -4,7 +4,7 @@ import { JwtService } from '@nestjs/jwt';
 import { RegisterDto } from './dto/register.dto.js';
 import * as bcrypt from 'bcrypt';
 import { LoginDto } from './dto/login.dto.js';
-import { RecordStatus } from '@prisma/client';
+import { RecordStatus, Role } from '@prisma/client';
 
 @Injectable()
 export class AuthService {
@@ -67,7 +67,17 @@ export class AuthService {
 
         const user = await this.prisma.user.findUnique({where:{nationalId},include:{career: true}})
         
-        if(!user || user.career?.code !== careerCode || !(await bcrypt.compare(loginData.password,user.passwordHash))){
+        if((!user || !(await bcrypt.compare(loginData.password,user.passwordHash))))
+        {
+            throw new UnauthorizedException('Credenciales inválidas')
+        }
+
+        const isValidPrefix = 
+            (user.role === Role.ADMIN && careerCode === 'ADMIN') ||
+            (user.role === Role.TEACHER && careerCode === 'PROF') ||
+            (user.role === Role.STUDENT && user.career?.code === careerCode);
+
+        if (!isValidPrefix) {
             throw new UnauthorizedException('Credenciales inválidas')
         }
 
@@ -79,7 +89,7 @@ export class AuthService {
     }
 
     async getProfile(userId: string){
-        return this.prisma.user.findUniqueOrThrow({where:{id:userId},include:{mention:true, career:true,academicRecords:{include:{subject:true}}}})
+        return this.prisma.user.findUniqueOrThrow({where:{id:userId},include:{mention:true, career:true,academicRecords:{include:{subject:true}}}, omit: {passwordHash: true}})
     }
 
 }

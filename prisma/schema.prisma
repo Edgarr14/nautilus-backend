@@ -16,7 +16,7 @@ datasource db {
 enum Role {
   STUDENT
   TEACHER
-  COORDINATOR
+  ADMIN
 
   @@map("role")
 }
@@ -201,13 +201,15 @@ model SubjectPrerequisite {
 }
 
 model AcademicTerm {
-  id        Int      @id @default(autoincrement())
-  name      String   @unique
-  startDate DateTime @map("start_date")
-  endDate   DateTime @map("end_date")
-  isActive  Boolean  @default(false) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  id                  Int       @id @default(autoincrement())
+  name                String    @unique
+  startDate           DateTime  @map("start_date")
+  endDate             DateTime  @map("end_date")
+  enrollmentStartDate DateTime? @map("enrollemnt_start_date")  
+  enrollmentEndDate   DateTime? @map("enrollemnt_end_date")  
+  isActive            Boolean   @default(false) @map("is_active")
+  createdAt           DateTime  @default(now()) @map("created_at")
+  updatedAt           DateTime  @updatedAt @map("updated_at")
 
   sections          Section[]
   academicRecords   AcademicRecord[]
@@ -295,13 +297,13 @@ model Section {
   colorHex       String   @default("#3B82F6") @map("color_hex")
   subjectId      Int      @map("subject_id")
   academicTermId Int      @map("academic_term_id")
-  userId         String   @db.Uuid @map("user_id") // Docente asignado a la sección
+  userId         String?   @db.Uuid @map("user_id") // Docente asignado a la sección
   createdAt      DateTime @default(now()) @map("created_at")
   updatedAt      DateTime @updatedAt @map("updated_at")
 
   subject        Subject         @relation(fields: [subjectId], references: [id], onDelete: Cascade)
   academicTerm   AcademicTerm    @relation(fields: [academicTermId], references: [id], onDelete: Cascade)
-  user           User            @relation(fields: [userId], references: [id], onDelete: Restrict)
+  user           User?            @relation(fields: [userId], references: [id], onDelete: SetNull)
 
   scheduleBlocks ScheduleBlock[]
   enrollments    Enrollment[]

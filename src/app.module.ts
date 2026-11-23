@@ -5,6 +5,7 @@ import { ConfigModule } from '@nestjs/config';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CareersModule } from './careers/careers.module.js';
+import { AcademicTermsModule } from './academic-terms/academic-terms.module.js';
 
 @Module({
   imports: [
@@ -14,6 +15,7 @@ import { CareersModule } from './careers/careers.module.js';
     PrismaModule,
     AuthModule,
     CareersModule,
+    AcademicTermsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
