@@ -25,14 +25,14 @@ export class AcademicTermsController {
 
     @Post()
     @Roles(Role.ADMIN)
-    create(@Body() createAcademicTermDto: CreateAcademicTermDto){
-        return this.academicTermsService.create(createAcademicTermDto)
+    create(@Body() dto: CreateAcademicTermDto){
+        return this.academicTermsService.create(dto)
     }
 
     @Patch(':id')
     @Roles(Role.ADMIN)
-    update(@Param('id',ParseIntPipe) id: number,@Body() updateAcademicTermDto: UpdateAcademicTermDto){
-        return this.academicTermsService.update(id,updateAcademicTermDto)
+    update(@Param('id',ParseIntPipe) id: number,@Body() dto: UpdateAcademicTermDto){
+        return this.academicTermsService.update(id,dto)
     }
 
     @Patch(':id/activate')

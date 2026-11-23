@@ -6,6 +6,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CareersModule } from './careers/careers.module.js';
 import { AcademicTermsModule } from './academic-terms/academic-terms.module.js';
+import { TeachersModule } from './teachers/teachers.module.js';
 
 @Module({
   imports: [
@@ -16,6 +17,7 @@ import { AcademicTermsModule } from './academic-terms/academic-terms.module.js';
     AuthModule,
     CareersModule,
     AcademicTermsModule,
+    TeachersModule,
   ],
   controllers: [AppController],
   providers: [AppService],
