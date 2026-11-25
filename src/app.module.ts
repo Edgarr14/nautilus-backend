@@ -7,6 +7,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { CareersModule } from './careers/careers.module.js';
 import { AcademicTermsModule } from './academic-terms/academic-terms.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
+import { SectionsModule } from './sections/sections.module.js';
 
 @Module({
   imports: [
@@ -18,6 +19,7 @@ import { TeachersModule } from './teachers/teachers.module.js';
     CareersModule,
     AcademicTermsModule,
     TeachersModule,
+    SectionsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
