@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Delete, Get, Param, ParseIntPipe, Patch, Post, Query, Res, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { SectionsService } from './sections.service.js';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard.js';
 import { RolesGuard } from '../auth/guards/roles.guard.js';
@@ -6,6 +6,9 @@ import { CreateSectionDto } from './dto/create-section.dto.js';
 import { Roles } from '../auth/decorators/roles.decorator.js';
 import { Role } from '@prisma/client';
 import { UpdateSectionDto } from './dto/update-section.dto.js';
+import type { Response } from 'express';
+import { FileInterceptor } from '@nestjs/platform-express';
+import 'multer';
 
 @Controller('sections')
 @UseGuards(JwtAuthGuard,RolesGuard)
@@ -35,4 +38,27 @@ export class SectionsController {
         return this.sectionsService.remove(id);
     }
     
+    @Get('import/template')
+    @Roles(Role.ADMIN)
+    async downloadTemplate(@Res() res: Response) {
+        const buffer = await this.sectionsService.generateImportTemplate();
+        res.set({
+            'Content-Type': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition': 'attachment; filename="plantilla_horarios_umc.xlsx"',
+        });
+        res.send(buffer);
+    }
+
+    @Post('import')
+    @Roles(Role.ADMIN)
+    @UseInterceptors(FileInterceptor('file'))
+    importExcel(
+        @UploadedFile() file: Express.Multer.File,
+        @Body('academicTermId', ParseIntPipe) academicTermId: number,
+    ) {
+    if (!file) {
+        throw new BadRequestException('Debes adjuntar un archivo .xlsx en el campo "file".');
+    }
+    return this.sectionsService.importFromExcel(academicTermId, file.buffer);
+    }
 }
