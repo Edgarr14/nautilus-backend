@@ -8,6 +8,7 @@ import { CareersModule } from './careers/careers.module.js';
 import { AcademicTermsModule } from './academic-terms/academic-terms.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { SectionsModule } from './sections/sections.module.js';
+import { EnrollmentsModule } from './enrollments/enrollments.module.js';
 
 @Module({
   imports: [
@@ -20,6 +21,7 @@ import { SectionsModule } from './sections/sections.module.js';
     AcademicTermsModule,
     TeachersModule,
     SectionsModule,
+    EnrollmentsModule,
   ],
   controllers: [AppController],
   providers: [AppService],
