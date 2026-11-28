@@ -9,6 +9,8 @@ import { AcademicTermsModule } from './academic-terms/academic-terms.module.js';
 import { TeachersModule } from './teachers/teachers.module.js';
 import { SectionsModule } from './sections/sections.module.js';
 import { EnrollmentsModule } from './enrollments/enrollments.module.js';
+import { DocumentsModule } from './documents/documents.module.js';
+import { NewsModule } from './news/news.module.js';
 
 @Module({
   imports: [
@@ -22,6 +24,8 @@ import { EnrollmentsModule } from './enrollments/enrollments.module.js';
     TeachersModule,
     SectionsModule,
     EnrollmentsModule,
+    DocumentsModule,
+    NewsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

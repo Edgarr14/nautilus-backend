@@ -65,6 +65,7 @@ enum MediaType {
 enum DocumentType {
   ENROLLMENT_RECORD // Registro de Inscripción
   STUDY_CERTIFICATE // Constancia de Estudio
+  GRADE_TRANSCRIPT  // Notas Certificadas
   SCHEDULE_EXPORT   // Horario exportado
 
   @@map("document_type")
