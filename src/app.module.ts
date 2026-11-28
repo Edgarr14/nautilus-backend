@@ -12,6 +12,7 @@ import { EnrollmentsModule } from './enrollments/enrollments.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
 import { NewsModule } from './news/news.module.js';
 import { MediaModule } from './media/media.module.js';
+import { ClassroomModule } from './classroom/classroom.module.js';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { MediaModule } from './media/media.module.js';
     DocumentsModule,
     NewsModule,
     MediaModule,
+    ClassroomModule,
   ],
   controllers: [AppController],
   providers: [AppService],
