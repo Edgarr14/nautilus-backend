@@ -1,60 +1,26 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import 'multer';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { MediaType, Prisma } from '@prisma/client';
-import { randomUUID } from 'crypto';
-import * as fs from 'fs/promises';
-import * as path from 'path';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateNewsDto } from './dto/create-news.dto.js';
 import { QueryNewsDto } from './dto/query-news.dto.js';
 import { UpdateNewsDto } from './dto/update-news.dto.js';
+import { MediaService } from '../media/media.service.js';
 
 const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
 
 @Injectable()
 export class NewsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(private readonly prisma: PrismaService, private readonly mediaService: MediaService) {}
 
   private readonly newsInclude = {
     user: { select: { id: true, firstName: true, lastName: true, role: true } },
     mediaAsset: true,
   };
 
-  private async saveImageToDisk(file: Express.Multer.File) {
-    if (!ALLOWED_IMAGE_MIMES.has(file.mimetype)) {
-      throw new BadRequestException('Formato inválido. Solo se permiten imágenes JPG, PNG o WEBP.');
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      throw new BadRequestException('La imagen excede el tamaño máximo permitido de 5 MB.');
-    }
-
-    const ext = path.extname(file.originalname) || `.${file.mimetype.split('/')[1]}`;
-    const storedName = `${randomUUID()}${ext}`;
-    const dir = path.join(process.cwd(), 'uploads', 'news');
-
-    await fs.mkdir(dir, { recursive: true });
-    await fs.writeFile(path.join(dir, storedName), file.buffer);
-
-    return {
-      fileName: file.originalname,
-      fileUrl: `/uploads/news/${storedName}`,
-      mimeType: file.mimetype,
-      mediaType: MediaType.IMAGE,
-      sizeInBytes: file.size,
-    };
-  }
-
-  private async deleteFileQuietly(fileUrl: string) {
-    try {
-      const relativePath = fileUrl.replace(/^\/+/, '');
-      await fs.unlink(path.join(process.cwd(), relativePath));
-    } catch {
-      // Si el archivo ya no existe en disco, no bloqueamos la operación
-    }
-  }
-
   async create(userId: string, dto: CreateNewsDto, file: Express.Multer.File) {
-    const assetData = await this.saveImageToDisk(file);
+    const assetData = await this.mediaService.saveFileToDisk(file,{folder: 'news', allowedTypes: [MediaType.IMAGE]});
 
     try {
       return await this.prisma.$transaction(async (tx) => {
@@ -72,7 +38,7 @@ export class NewsService {
         });
       });
     } catch (error) {
-      await this.deleteFileQuietly(assetData.fileUrl);
+      await this.mediaService.deleteFileQuietly(assetData.fileUrl);
       throw error;
     }
   }
@@ -138,7 +104,7 @@ export class NewsService {
       });
     }
 
-    const newAssetData = await this.saveImageToDisk(file);
+    const newAssetData = await this.mediaService.saveFileToDisk(file,{folder: 'news', allowedTypes: [MediaType.IMAGE]});
     const oldFileUrl = existing.mediaAsset.fileUrl;
     const oldAssetId = existing.mediaAssetId;
 
@@ -156,10 +122,10 @@ export class NewsService {
         return news;
       });
 
-      await this.deleteFileQuietly(oldFileUrl);
+      await this.mediaService.deleteFileQuietly(oldFileUrl);
       return updated;
     } catch (error) {
-      await this.deleteFileQuietly(newAssetData.fileUrl);
+      await this.mediaService.deleteFileQuietly(newAssetData.fileUrl);
       throw error;
     }
   }
@@ -173,7 +139,7 @@ export class NewsService {
       await tx.mediaAsset.delete({ where: { id: existing.mediaAssetId } });
     });
 
-    await this.deleteFileQuietly(existing.mediaAsset.fileUrl);
+    await this.mediaService.deleteFileQuietly(existing.mediaAsset.fileUrl);
     return { message: `Noticia #${id} eliminada exitosamente.` };
   }
 }

@@ -11,6 +11,7 @@ import { SectionsModule } from './sections/sections.module.js';
 import { EnrollmentsModule } from './enrollments/enrollments.module.js';
 import { DocumentsModule } from './documents/documents.module.js';
 import { NewsModule } from './news/news.module.js';
+import { MediaModule } from './media/media.module.js';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { NewsModule } from './news/news.module.js';
     EnrollmentsModule,
     DocumentsModule,
     NewsModule,
+    MediaModule,
   ],
   controllers: [AppController],
   providers: [AppService],
