@@ -81,7 +81,7 @@ export class DocumentsService {
     private buildVerificationBlock(verificationCode: string, issuedAt: Date): Content {
 
         const baseUrl = (process.env.FRONTEND_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
-        const verifyUrl = `${baseUrl}/verify/${verificationCode}`;
+        const verifyUrl = `${baseUrl}/verificar/${verificationCode}`;
 
         return {
             unbreakable: true,
