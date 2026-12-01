@@ -13,7 +13,7 @@ export class AcademicTermsService {
             throw new BadRequestException('La fecha de fin de semestre debe ser posterior a la fecha de inicio de semestre')
         }
 
-        if((dto.enrollmentStartDate && dto.enrollmentEndDate) && (dto.enrollmentStartDate < dto.enrollmentEndDate)){
+        if((dto.enrollmentStartDate && dto.enrollmentEndDate) && (dto.enrollmentStartDate > dto.enrollmentEndDate)){
             throw new BadRequestException('La fecha de fin de inscripciones debe ser posterior a la fecha de inicio de inscripciones')
         }
 

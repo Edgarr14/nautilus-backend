@@ -79,8 +79,9 @@ export class DocumentsService {
     }
 
     private buildVerificationBlock(verificationCode: string, issuedAt: Date): Content {
-        // Ajusta la URL base cuando tengan el dominio del frontend
-        const verifyUrl = `https://nautilus.umc.edu.ve/verify/${verificationCode}`;
+
+        const baseUrl = (process.env.FRONTEND_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
+        const verifyUrl = `${baseUrl}/verify/${verificationCode}`;
 
         return {
             unbreakable: true,
