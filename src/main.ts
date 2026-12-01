@@ -1,6 +1,5 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
-import { ConfigService } from '@nestjs/config';
 import { ValidationPipe } from '@nestjs/common';
 import { PrismaExceptionFilter } from './prisma/prisma-exception.filter.js';
 import { NestExpressApplication } from '@nestjs/platform-express';
@@ -9,16 +8,15 @@ import { join } from 'path';
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
 
-  const configService = app.get(ConfigService);
+  const port = Number(process.env.PORT) || 3000
 
-  const frontendUrl = configService.get<string>('FRONTEND_URL') || '';
-  const allowedOrigins = frontendUrl.split(',').map(origin => origin.trim());
+  const frontendUrl = (process.env.FRONTEND_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
 
   app.enableCors({
-    origin: allowedOrigins ,
-    methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
+    origin: [frontendUrl, 'http://localhost:5173', 'http://localhost:3001'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     credentials: true,
-    allowedHeaders: 'Content-Type, Authorization, Accept',
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 
   app.useGlobalPipes(new ValidationPipe({
@@ -33,6 +31,6 @@ async function bootstrap() {
     prefix: '/uploads',
   })
 
-  await app.listen(3000);
+  await app.listen(port, '0.0.0.0');
 }
 await bootstrap();
