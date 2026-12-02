@@ -1,9 +1,9 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateSectionDto } from './dto/create-section.dto.js';
-import { DayOfWeek, Role,  } from '@prisma/client';
+import { DayOfWeek, Role } from '@prisma/client';
 import { UpdateSectionDto } from './dto/update-section.dto.js';
-import ExcelJS from 'exceljs'
+import ExcelJS from 'exceljs';
 
 const DAY_MAP: Record<string, DayOfWeek> = {
   LUNES: DayOfWeek.MONDAY,
@@ -19,7 +19,6 @@ const DAY_MAP: Record<string, DayOfWeek> = {
   SABADO: DayOfWeek.SATURDAY,
   SATURDAY: DayOfWeek.SATURDAY,
 };
-
 
 @Injectable()
 export class SectionsService {
@@ -93,6 +92,12 @@ export class SectionsService {
         const {scheduleBlocks, ...rest} = dto;
 
         if(scheduleBlocks){
+            scheduleBlocks.forEach((block) => {
+                if(block.startTime >= block.endTime){
+                    throw new BadRequestException('La hora de fin debe ser posterior a la hora de inicio.')
+                }
+            })
+
             return await this.prisma.$transaction(async (tx) =>{
                 await tx.scheduleBlock.deleteMany({where: {sectionId: id}})
 

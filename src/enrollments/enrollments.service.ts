@@ -1,11 +1,11 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto.js';
-import { EnrollmentStatus, RecordStatus, DayOfWeek} from '@prisma/client';
+import { EnrollmentStatus, RecordStatus, DayOfWeek } from '@prisma/client';
 
 const MAX_CREDITS_PER_TERM = 25;
 const MAX_WITHDRAWALS_PER_TERM = 2;
-const WITHDRAWAL_WINDOW_DAYS = 28; // 4 semanas desde el inicio del semestre
+const WITHDRAWAL_WINDOW_DAYS = 21; // 3 semanas desde el inicio del semestre
 
 const DAY_LABELS: Record<DayOfWeek, string> = {
   [DayOfWeek.MONDAY]: 'Lunes',
@@ -29,8 +29,7 @@ export class EnrollmentsService {
         return a.startTime < b.endTime && b.startTime < a.endTime
     }
 
-    //Funcion Helper que obtiene el semestre activo y verifica si estamos las inscripciones están abiertas
-
+    //Funcion Helper que obtiene el semestre activo y verifica si las inscripciones están abiertas
     private async getActiveTermOrThrow(requireOpenWindow = false){
         const activeTerm = await this.prisma.academicTerm.findFirst({
             where: {isActive: true},
