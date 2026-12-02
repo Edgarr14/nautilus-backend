@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JwtService } from '@nestjs/jwt';
 import { RegisterDto } from './dto/register.dto.js';
@@ -13,44 +13,100 @@ export class AuthService {
 
     async registerUser(userData: RegisterDto){
         const [careerCode,nationalId]= userData.studentCode.split("-")
+        const normalizedEmail = userData.email.trim().toLowerCase();
+        const normalizedCode = userData.verificationCode.trim();
         
         const passwordHash = await bcrypt.hash(userData.password,10);
 
         const user = await this.prisma.$transaction(async(tx) =>{
-            const {id: careerId} = await tx.career.findUniqueOrThrow({where:{code: careerCode},select:{id: true}})
+            // 1. Buscar el voucher con su carrera y materias validadas
+            const voucher = await tx.onboardingVoucher.findUnique({
+                where: { verificationCode: normalizedCode },
+                include: {
+                    career: { select: { id: true, code: true } },
+                    subjects: {
+                        select: { subjectId: true, finalGrade: true },
+                    },
+                },
+            });
 
-            if(userData.mentionId){
-                await tx.mention.findFirstOrThrow({where:{id: userData.mentionId,careerId}})
+            if (!voucher) throw new BadRequestException('Código de verificación inválido.');
+
+            if (voucher.isUsed) throw new BadRequestException('Este código de verificación ya fue utilizado.');
+            
+
+            // 2. Validar que el código de estudiante (carrera + cédula) y el correo coincidan
+            const matchesStudentCode = voucher.career.code === careerCode && voucher.nationalId === nationalId;
+            const matchesEmail = voucher.email.toLowerCase() === normalizedEmail;
+
+            if (!matchesStudentCode || !matchesEmail) throw new BadRequestException('El código de estudiante o el correo no coinciden con el comprobante de validación.');
+
+            // 3. Verificar que no exista ya un usuario con esa cédula o correo
+            const existingUser = await tx.user.findFirst({
+                where: {
+                    OR: [{ nationalId }, { email: normalizedEmail }],
+                },
+                select: { id: true },
+            });
+
+            if (existingUser) throw new ConflictException('Ya existe una cuenta registrada con esta cédula o correo.');
+
+            // 4. Crear el usuario con la carrera y mención del voucher
+            const newUser = await tx.user.create({
+                data: {
+                    nationalId,
+                    email: normalizedEmail,
+                    phoneNumber: userData.phoneNumber.trim(),
+                    passwordHash,
+                    firstName: userData.firstName?.trim() || voucher.firstName,
+                    lastName: userData.lastName?.trim() || voucher.lastName,
+                    birthDate: userData.birthDate,
+                    careerId: voucher.careerId,
+                    mentionId: voucher.mentionId,
+                },
+                omit: {
+                    passwordHash: true,
+                },
+            });
+
+            // 5. Cargar el historial académico con aprobadas y reprobadas
+            if (voucher.subjects.length > 0) {
+                const { id: historicTermId } = await tx.academicTerm.findUniqueOrThrow({
+                    where: { name: 'HISTORICO' },
+                    select: { id: true },
+                });
+
+                const attemptCounter = new Map<number, number>();
+                const onboardingData = voucher.subjects.map((item) => {
+                    const nextAttempt = (attemptCounter.get(item.subjectId) ?? 0) + 1;
+                    attemptCounter.set(item.subjectId, nextAttempt);
+
+                    return {
+                        userId: newUser.id,
+                        subjectId: item.subjectId,
+                        academicTermId: historicTermId,
+                        attempt: nextAttempt,
+                        finalGrade: item.finalGrade,
+                        status:
+                            item.finalGrade >= 10
+                                ? RecordStatus.PASSED
+                                : RecordStatus.FAILED,
+                    };
+                });
+
+                await tx.academicRecord.createMany({
+                    data: onboardingData,
+                });
             }
 
-            const newUser = await tx.user.create({data:{
-                nationalId,
-                email: userData.email,
-                phoneNumber: userData.phoneNumber,
-                passwordHash,
-                firstName: userData.firstName,
-                lastName: userData.lastName,
-                birthDate: userData.birthDate,
-                careerId,
-                mentionId: userData.mentionId
-            }, omit:{
-                passwordHash:true
-            }})
-
-            if(newUser && userData.approvedSubjectsIds && userData.approvedSubjectsIds.length > 0){
-                const {id: historicTermId} = await tx.academicTerm.findUniqueOrThrow({where:{name:"HISTORICO"},select:{id:true}})
-
-                const approvedSubjects = await tx.subject.findMany({where:{careerId, id:{in: userData.approvedSubjectsIds}},select:{id:true}})
-
-                if(userData.approvedSubjectsIds.length !== approvedSubjects.length){
-                    throw new BadRequestException('Una o más materias seleccionadas no pertenecen a esta carrera');
-                }
-
-                const onboardingData = approvedSubjects.map((subject) => ({userId: newUser.id, subjectId: subject.id, academicTermId: historicTermId, status: RecordStatus.PASSED}))
-
-                await tx.academicRecord.createMany({data: onboardingData,skipDuplicates:true})
-
-            }
+            // 6. Marcar el voucher como utilizado para impedir reutilización
+            await tx.onboardingVoucher.update({
+                where: { id: voucher.id },
+                data: {
+                    isUsed: true,
+                    usedAt: new Date(),
+                },
+            });
 
             return newUser;
         })
@@ -67,10 +123,7 @@ export class AuthService {
 
         const user = await this.prisma.user.findUnique({where:{nationalId},include:{career: true}})
         
-        if((!user || !(await bcrypt.compare(loginData.password,user.passwordHash))))
-        {
-            throw new UnauthorizedException('Credenciales inválidas')
-        }
+        if((!user || !(await bcrypt.compare(loginData.password,user.passwordHash)))) throw new UnauthorizedException('Credenciales inválidas')
 
         const isValidPrefix = 
             (user.role === Role.ADMIN && careerCode === 'ADMIN') ||
