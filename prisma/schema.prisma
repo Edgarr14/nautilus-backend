@@ -105,6 +105,7 @@ model User {
   classroomPosts     ClassroomPost[]
   teacherFeedbacks   TeacherFeedback[]
   institutionalNews  InstitutionalNews[]
+  createdVouchers    OnboardingVoucher[] @relation("AdminCreatedVouchers")
 
   @@index([role])
   @@index([careerId])
@@ -148,6 +149,7 @@ model Career {
   users        User[]
   subjects     Subject[]
   mentions     Mention[]
+  onboardingVouchers OnboardingVoucher[]
 
   @@map("careers")
 }
@@ -161,6 +163,7 @@ model Mention {
 
   users        User[]
   subjects     Subject[]
+  onboardingVouchers OnboardingVoucher[]
 
   @@unique([careerId,name])
   @@map("mentions")
@@ -184,6 +187,7 @@ model Subject {
   unlockedSubjects  SubjectPrerequisite[] @relation("SubjectUnlocks")
   sections          Section[]
   academicRecords   AcademicRecord[]
+  onboardingVoucherSubjects OnboardingVoucherSubject[]
 
   @@unique([careerId,code])
   @@index([careerId, semester])
@@ -224,6 +228,7 @@ model AcademicRecord {
   userId         String       @db.Uuid @map("user_id")
   subjectId      Int          @map("subject_id")
   academicTermId Int          @map("academic_term_id")
+  attempt        Int          @default(1)
   finalGrade     Float?       @map("final_grade")
   status         RecordStatus @default(IN_PROGRESS)
   createdAt      DateTime     @default(now()) @map("created_at")
@@ -428,4 +433,46 @@ model TeacherFeedback {
 
   @@index([userId])
   @@map("teacher_feedbacks")
+}
+
+// ===============================
+//  MODELOS PARA NUEVO ONBOARDING
+// ===============================
+
+model OnboardingVoucher {
+  id               Int       @id @default(autoincrement())
+  verificationCode String    @unique @default(cuid()) @map("verification_code")
+  nationalId       String    @map("national_id")
+  email            String
+  firstName        String    @map("first_name")
+  lastName         String    @map("last_name")
+  careerId         Int       @map("career_id")
+  mentionId        Int?      @map("mention_id")
+  isUsed           Boolean   @default(false) @map("is_used")
+  usedAt           DateTime? @map("used_at")
+  createdById      String    @db.Uuid @map("created_by_id")
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
+
+  career           Career                     @relation(fields: [careerId], references: [id], onDelete: Restrict)
+  mention          Mention?                   @relation(fields: [mentionId], references: [id], onDelete: SetNull)
+  createdBy        User                       @relation("AdminCreatedVouchers", fields: [createdById], references: [id], onDelete: Restrict)
+  subjects         OnboardingVoucherSubject[]
+
+  @@index([nationalId, email])
+  @@index([isUsed])
+  @@map("onboarding_vouchers")
+}
+
+model OnboardingVoucherSubject {
+  id         Int   @id @default(autoincrement())
+  voucherId  Int   @map("voucher_id")
+  subjectId  Int   @map("subject_id")
+  finalGrade Float @map("final_grade")
+
+  voucher    OnboardingVoucher @relation(fields: [voucherId], references: [id], onDelete: Cascade)
+  subject    Subject           @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@index([voucherId, subjectId])
+  @@map("onboarding_voucher_subjects")
 }

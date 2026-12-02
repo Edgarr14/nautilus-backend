@@ -7,38 +7,32 @@ export class RegisterDto {
     @Matches(/^[A-Z]{3,6}-\d{6,10}$/, {
         message: 'El código debe tener el formato CARRERA-CEDULA (ej. INGINF-12345678)',
     })
-    studentCode: string
+    studentCode!: string
+
+    @IsString()
+    @IsNotEmpty({ message: 'El código de verificación es obligatorio.' })
+    verificationCode!: string;
 
     @IsString()
     @IsNotEmpty()
-    firstName: string
+    firstName?: string
 
     @IsString()
     @IsNotEmpty()
-    lastName: string
+    lastName?: string
 
     @IsEmail()
-    email: string
+    email!: string
 
     @Type(() => Date)
     @IsDate()
-    birthDate: Date
+    birthDate!: Date
 
     @IsString()
     @IsNotEmpty()
-    phoneNumber: string
+    phoneNumber!: string
 
     @IsString()
     @MinLength(6)
-    password: string
-
-    @IsOptional()
-    @IsInt()
-    mentionId?: number
-
-    @IsOptional()
-    @IsArray()
-    @IsInt({each: true})
-    @ArrayUnique()
-    approvedSubjectsIds?: number[]
+    password!: string
 }
