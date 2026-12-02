@@ -2,7 +2,16 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { DocumentType, EnrollmentStatus, RecordStatus } from '@prisma/client';
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { buildPdfBuffer, formatLongDate, formatShortDate, gradeToWords, semesterToLabel, UMC_COLORS, NAUTILUS_TABLE_LAYOUT, getUmcLogoBase64 } from './utils/pdf-helpers.js';
+import {
+  buildPdfBuffer,
+  formatLongDate,
+  formatShortDate,
+  gradeToWords,
+  semesterToLabel,
+  UMC_COLORS,
+  NAUTILUS_TABLE_LAYOUT,
+  getUmcLogoBase64,
+} from './utils/pdf-helpers.js';
 
 @Injectable()
 export class DocumentsService {
@@ -13,132 +22,150 @@ export class DocumentsService {
     const logo = getUmcLogoBase64();
 
     return {
-        stack: [
+      stack: [
         {
-            columns: [
+          columns: [
             logo
-                ? { image: logo, width: 52, alignment: 'left' }
-                : { width: 85, text: '' },
+              ? { image: logo, width: 52, alignment: 'left' }
+              : { width: 85, text: '' },
             {
-                width: '*',
-                text: [
+              width: '*',
+              text: [
                 'REPÚBLICA BOLIVARIANA DE VENEZUELA\n',
                 { text: 'UNIVERSIDAD NACIONAL EXPERIMENTAL MARÍTIMA DEL CARIBE\n', color: UMC_COLORS.navy },
                 'SECRETARÍA GENERAL\n',
                 'COORDINACIÓN DE REGISTRO ESTUDIANTIL\n',
                 'UNIDAD DE PROSECUCIÓN ESTUDIANTIL',
-                ],
-                bold: true,
-                fontSize: 8.5,
-                alignment: 'center',
-                lineHeight: 1.2,
-                color: UMC_COLORS.slateDark,
+              ],
+              bold: true,
+              fontSize: 8.5,
+              alignment: 'center',
+              lineHeight: 1.2,
+              color: UMC_COLORS.slateDark,
             },
             {
-                width: 85,
-                stack: [
+              width: 85,
+              stack: [
                 { text: `REG-SEG-CRE-${formCode}`, bold: true, fontSize: 6.5, color: UMC_COLORS.navy },
                 { text: `Formulario: ${formCode}`, fontSize: 7, color: UMC_COLORS.slateMuted },
                 { text: 'Sistema Nautilus', fontSize: 7, italics: true, color: UMC_COLORS.slateMuted },
-                ],
-                alignment: 'right',
+              ],
+              alignment: 'right',
             },
-            ],
+          ],
         },
         // Línea divisoria institucional (azul marino + acento dorado)
         {
-            canvas: [
+          canvas: [
             { type: 'line', x1: 0, y1: 6, x2: 515, y2: 6, lineWidth: 1.5, lineColor: UMC_COLORS.navy },
             { type: 'line', x1: 0, y1: 9, x2: 515, y2: 9, lineWidth: 0.6, lineColor: UMC_COLORS.gold },
-            ],
-            margin: [0, 4, 0, 12],
+          ],
+          margin: [0, 4, 0, 12],
         },
         // Banner del título del documento
         {
-            table: {
+          table: {
             widths: ['*'],
             body: [
-                [
+              [
                 {
-                    text: title,
-                    bold: true,
-                    fontSize: 12,
-                    color: '#FFFFFF',
-                    fillColor: UMC_COLORS.navy,
-                    alignment: 'center',
-                    margin: [0, 5, 0, 5],
+                  text: title,
+                  bold: true,
+                  fontSize: 12,
+                  color: '#FFFFFF',
+                  fillColor: UMC_COLORS.navy,
+                  alignment: 'center',
+                  margin: [0, 5, 0, 5],
                 },
-                ],
+              ],
             ],
-            },
-            layout: 'noBorders',
-            margin: [0, 0, 0, 14],
+          },
+          layout: 'noBorders',
+          margin: [0, 0, 0, 14],
         },
-        ],
+      ],
     };
-    }
+  }
 
-    private buildVerificationBlock(verificationCode: string, issuedAt: Date): Content {
+  private buildVerificationBlock(verificationCode: string, issuedAt: Date): Content {
+    const baseUrl = (process.env.FRONTEND_URL ?? 'http://localhost:5173')
+      .split(',')[0]
+      .trim()
+      .replace(/\/+$/, '');
+    const verifyUrl = `${baseUrl}/verificar/${verificationCode}`;
 
-        const baseUrl = (process.env.FRONTEND_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
-        const verifyUrl = `${baseUrl}/verificar/${verificationCode}`;
-
-        return {
-            unbreakable: true,
-            margin: [0, 22, 0, 0],
-            table: {
-            dontBreakRows: true,
-            widths: [62, '*'],
-            body: [
-                [
+    return {
+      unbreakable: true,
+      margin: [0, 22, 0, 0],
+      table: {
+        dontBreakRows: true,
+        widths: [62, '*'],
+        body: [
+          [
+            {
+              qr: verifyUrl,
+              fit: 56,
+              foreground: UMC_COLORS.navy,
+              alignment: 'center',
+              margin: [2, 2, 2, 2],
+            },
+            {
+              stack: [
                 {
-                    qr: verifyUrl,
-                    fit: 56,
-                    foreground: UMC_COLORS.navy,
-                    alignment: 'center',
-                    margin: [2, 2, 2, 2],
+                  text: 'DOCUMENTO EMITIDO ELECTRÓNICAMENTE — SISTEMA NAUTILUS',
+                  bold: true,
+                  fontSize: 7.5,
+                  color: UMC_COLORS.navy,
                 },
                 {
-                    stack: [
-                    { text: 'DOCUMENTO EMITIDO ELECTRÓNICAMENTE — SISTEMA NAUTILUS', bold: true, fontSize: 7.5, color: UMC_COLORS.navy },
-                    { text: `Código de verificación: ${verificationCode}`, fontSize: 8, bold: true, color: UMC_COLORS.slateDark, margin: [0, 2, 0, 2] },
-                    { text: `Fecha de emisión: ${formatShortDate(issuedAt)} • Verifique la autenticidad escaneando el código QR.`, fontSize: 7, color: UMC_COLORS.slateMuted },
-                    ],
-                    margin: [6, 6, 4, 4],
+                  text: `Código de verificación: ${verificationCode}`,
+                  fontSize: 8,
+                  bold: true,
+                  color: UMC_COLORS.slateDark,
+                  margin: [0, 2, 0, 2],
                 },
-                ],
-            ],
+                {
+                  text: `Fecha de emisión: ${formatShortDate(issuedAt)} • Verifique la autenticidad escaneando el código QR.`,
+                  fontSize: 7,
+                  color: UMC_COLORS.slateMuted,
+                },
+              ],
+              margin: [6, 6, 4, 4],
             },
-            layout: {
-            hLineWidth: () => 0.5,
-            vLineWidth: () => 0.5,
-            hLineColor: () => UMC_COLORS.border,
-            vLineColor: () => UMC_COLORS.border,
-            fillColor: () => UMC_COLORS.bgCard,
-            },
-        };
-    }
-    private buildStudentCard(leftLines: Content[], rightLines: Content[]): Content {
-        return {
-            margin: [0, 0, 0, 14],
-            table: {
-            widths: ['55%', '45%'],
-            body: [
-                [
-                { stack: leftLines, fontSize: 9, lineHeight: 1.35, margin: [8, 6, 6, 6] },
-                { stack: rightLines, fontSize: 9, lineHeight: 1.35, margin: [6, 6, 8, 6] },
-                ],
-            ],
-            },
-            layout: {
-            hLineWidth: () => 0.6,
-            vLineWidth: (i) => (i === 0 ? 3 : 0.6), // Borde izquierdo grueso en azul marino
-            hLineColor: () => UMC_COLORS.border,
-            vLineColor: (i) => (i === 0 ? UMC_COLORS.navy : UMC_COLORS.border),
-            fillColor: () => UMC_COLORS.bgCard,
-            },
-        };
-    }
+          ],
+        ],
+      },
+      layout: {
+        hLineWidth: () => 0.5,
+        vLineWidth: () => 0.5,
+        hLineColor: () => UMC_COLORS.border,
+        vLineColor: () => UMC_COLORS.border,
+        fillColor: () => UMC_COLORS.bgCard,
+      },
+    };
+  }
+
+  private buildStudentCard(leftLines: Content[], rightLines: Content[]): Content {
+    return {
+      margin: [0, 0, 0, 14],
+      table: {
+        widths: ['55%', '45%'],
+        body: [
+          [
+            { stack: leftLines, fontSize: 9, lineHeight: 1.35, margin: [8, 6, 6, 6] },
+            { stack: rightLines, fontSize: 9, lineHeight: 1.35, margin: [6, 6, 8, 6] },
+          ],
+        ],
+      },
+      layout: {
+        hLineWidth: () => 0.6,
+        vLineWidth: (i) => (i === 0 ? 3 : 0.6), // Borde izquierdo grueso en azul marino
+        hLineColor: () => UMC_COLORS.border,
+        vLineColor: (i) => (i === 0 ? UMC_COLORS.navy : UMC_COLORS.border),
+        fillColor: () => UMC_COLORS.bgCard,
+      },
+    };
+  }
 
   // 1. CONSTANCIA DE ESTUDIOS (UPE-010)
   async generateStudyCertificate(userId: string) {
@@ -215,7 +242,12 @@ export class DocumentsService {
       footer: {
         margin: [55, 0, 55, 20],
         columns: [
-          { text: `Av. El Ejército, Catia La Mar, Estado La Guaira — RIF: G-20003807-1`, fontSize: 7.5, color: UMC_COLORS.navy, alignment:'center' },
+          {
+            text: `Av. El Ejército, Catia La Mar, Estado La Guaira — RIF: G-20003807-1`,
+            fontSize: 7.5,
+            color: UMC_COLORS.navy,
+            alignment: 'center',
+          },
         ],
       },
     };
@@ -273,18 +305,33 @@ export class DocumentsService {
     const totalCredits = enrollments.reduce((sum, e) => sum + e.section.subject.credits, 0);
     const studentCode = `${student.career.code}-${student.nationalId}`;
 
-    const tableBody: TableCell[][]= [
+    const tableBody: TableCell[][] = [
       [
-        { text: 'Semestre', bold: true, alignment: 'center',color: '#FFFFFF', fillColor: UMC_COLORS.navy },
+        { text: 'Semestre', bold: true, alignment: 'center', color: '#FFFFFF', fillColor: UMC_COLORS.navy },
         { text: 'Unidad Curricular', bold: true, color: '#FFFFFF', fillColor: UMC_COLORS.navy },
         { text: 'Sección', bold: true, alignment: 'center', color: '#FFFFFF', fillColor: UMC_COLORS.navy },
         { text: 'Créditos', bold: true, alignment: 'center', color: '#FFFFFF', fillColor: UMC_COLORS.navy },
       ],
       ...enrollments.map((e, idx): TableCell[] => [
-        { text: String(e.section.subject.semester).padStart(2, '0'), alignment: 'center', fillColor: idx % 2 === 1 ? UMC_COLORS.bgZebra : undefined },
-        { text: `${e.section.subject.code} - ${e.section.subject.name}`, fillColor: idx % 2 === 1 ? UMC_COLORS.bgZebra : undefined },
-        { text: e.section.code, alignment: 'center', fillColor: idx % 2 === 1 ? UMC_COLORS.bgZebra : undefined },
-        { text: e.section.subject.credits.toFixed(1), alignment: 'center', fillColor: idx % 2 === 1 ? UMC_COLORS.bgZebra : undefined },
+        {
+          text: String(e.section.subject.semester).padStart(2, '0'),
+          alignment: 'center',
+          fillColor: idx % 2 === 1 ? UMC_COLORS.bgZebra : undefined,
+        },
+        {
+          text: `${e.section.subject.code} - ${e.section.subject.name}`,
+          fillColor: idx % 2 === 1 ? UMC_COLORS.bgZebra : undefined,
+        },
+        {
+          text: e.section.code,
+          alignment: 'center',
+          fillColor: idx % 2 === 1 ? UMC_COLORS.bgZebra : undefined,
+        },
+        {
+          text: e.section.subject.credits.toFixed(1),
+          alignment: 'center',
+          fillColor: idx % 2 === 1 ? UMC_COLORS.bgZebra : undefined,
+        },
       ]),
       [
         { text: '', border: [false, true, false, false] },
@@ -298,15 +345,24 @@ export class DocumentsService {
       pageMargins: [45, 45, 45, 60],
       content: [
         this.buildInstitutionalHeader('UPE-002', 'REGISTRO DE INSCRIPCIÓN'),
-        this.buildStudentCard([
-            { text: 'Nombre: ', bold: true }, `${student.lastName}, ${student.firstName}\n`,
-            { text: 'Cédula de Identidad: ', bold: true }, `V-${student.nationalId}\n`,
-            { text: 'Código de Estudiante: ', bold: true }, `${studentCode}`,
-        ], [
-            { text: 'Programa de Formación: ', bold: true }, `${student.career.name}\n`,
-            { text: 'Período Académico: ', bold: true }, `${activeTerm.name}\n`,
-            { text: 'Año: ', bold: true }, `${activeTerm.startDate.getFullYear()}`,
-        ]),
+        this.buildStudentCard(
+          [
+            { text: 'Nombre: ', bold: true },
+            `${student.lastName}, ${student.firstName}\n`,
+            { text: 'Cédula de Identidad: ', bold: true },
+            `V-${student.nationalId}\n`,
+            { text: 'Código de Estudiante: ', bold: true },
+            `${studentCode}`,
+          ],
+          [
+            { text: 'Programa de Formación: ', bold: true },
+            `${student.career.name}\n`,
+            { text: 'Período Académico: ', bold: true },
+            `${activeTerm.name}\n`,
+            { text: 'Año: ', bold: true },
+            `${activeTerm.startDate.getFullYear()}`,
+          ],
+        ),
         {
           table: {
             headerRows: 1,
@@ -321,12 +377,17 @@ export class DocumentsService {
           fontSize: 9,
           margin: [0, 25, 0, 0],
         },
-        this.buildVerificationBlock(docRecord.verificationCode, new Date())
+        this.buildVerificationBlock(docRecord.verificationCode, new Date()),
       ],
       footer: {
         margin: [45, 0, 45, 20],
         columns: [
-          { text: `Av. El Ejército, Catia La Mar, Estado La Guaira — RIF: G-20003807-1`, fontSize: 7.5, color: UMC_COLORS.navy, alignment:'center'},
+          {
+            text: `Av. El Ejército, Catia La Mar, Estado La Guaira — RIF: G-20003807-1`,
+            fontSize: 7.5,
+            color: UMC_COLORS.navy,
+            alignment: 'center',
+          },
         ],
       },
     };
@@ -396,11 +457,11 @@ export class DocumentsService {
     const tableBody: any[] = [
       [
         { text: 'Asignatura', bold: true, fillColor: UMC_COLORS.navy, color: '#FFFFFF' },
-        { text: 'UC', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF'},
-        { text: 'Calificación', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF'},
-        { text: 'Núm.', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF'},
-        { text: 'Período', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF'},
-        { text: 'Estatus', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF'},
+        { text: 'UC', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF' },
+        { text: 'Calificación', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF' },
+        { text: 'Núm.', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF' },
+        { text: 'Período', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF' },
+        { text: 'Estatus', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF' },
       ],
     ];
 
@@ -411,8 +472,19 @@ export class DocumentsService {
 
     for (const [semester, semRecords] of grouped.entries()) {
       tableBody.push([
-        { text: semesterToLabel(semester), bold: true, colSpan: 6, fillColor: '#E2E8F0', color: UMC_COLORS.navy, fontSize: 9 },
-        {}, {}, {}, {}, {},
+        {
+          text: semesterToLabel(semester),
+          bold: true,
+          colSpan: 6,
+          fillColor: '#E2E8F0',
+          color: UMC_COLORS.navy,
+          fontSize: 9,
+        },
+        {},
+        {},
+        {},
+        {},
+        {},
       ]);
 
       for (const rec of semRecords) {
@@ -451,14 +523,22 @@ export class DocumentsService {
       pageMargins: [40, 40, 40, 65],
       content: [
         this.buildInstitutionalHeader('UPE-011', 'CONSTANCIA DE CALIFICACIONES'),
-        this.buildStudentCard([
-            { text: 'Apellidos y Nombres: ', bold: true }, `${student.lastName.toUpperCase()} ${student.firstName}\n`,
-            { text: 'Cédula de Identidad: ', bold: true }, `V-${student.nationalId}\n`,
-            { text: 'Código de Estudiante: ', bold: true }, `${studentCode}`,
-        ], [
-            { text: 'Programa de Formación: ', bold: true }, `${student.career.name}\n`,
-            { text: 'Mención: ', bold: true }, `${student.mention?.name ?? 'Sin mención asignada'}`,
-        ]),
+        this.buildStudentCard(
+          [
+            { text: 'Apellidos y Nombres: ', bold: true },
+            `${student.lastName.toUpperCase()} ${student.firstName}\n`,
+            { text: 'Cédula de Identidad: ', bold: true },
+            `V-${student.nationalId}\n`,
+            { text: 'Código de Estudiante: ', bold: true },
+            `${studentCode}`,
+          ],
+          [
+            { text: 'Programa de Formación: ', bold: true },
+            `${student.career.name}\n`,
+            { text: 'Mención: ', bold: true },
+            `${student.mention?.name ?? 'Sin mención asignada'}`,
+          ],
+        ),
         {
           text: 'Calificaciones obtenidas en la escala del uno (01) al veinte (20), siendo doce (12) la calificación mínima aprobatoria:',
           fontSize: 9,
@@ -477,35 +557,49 @@ export class DocumentsService {
           table: {
             widths: ['*', 70],
             body: [
-              [{ text: 'Unidades de Créditos Cursadas:', bold: true, fontSize: 9 }, { text: String(attemptedCredits), alignment: 'right', fontSize: 9 }],
-              [{ text: 'Unidades de Créditos Aprobadas:', bold: true, fontSize: 9 }, { text: String(passedCredits), alignment: 'right', fontSize: 9 }],
-              [{ text: 'Índice de Rendimiento Académico Acumulado:', bold: true, fontSize: 9 }, { text: ira, alignment: 'right', bold: true, fontSize: 9 }],
+              [
+                { text: 'Unidades de Créditos Cursadas:', bold: true, fontSize: 9 },
+                { text: String(attemptedCredits), alignment: 'right', fontSize: 9 },
+              ],
+              [
+                { text: 'Unidades de Créditos Aprobadas:', bold: true, fontSize: 9 },
+                { text: String(passedCredits), alignment: 'right', fontSize: 9 },
+              ],
+              [
+                { text: 'Índice de Rendimiento Académico Acumulado:', bold: true, fontSize: 9 },
+                { text: ira, alignment: 'right', bold: true, fontSize: 9 },
+              ],
             ],
           },
           layout: 'noBorders',
         },
         {
-            unbreakable: true,
-            stack: [
-                {
-                    text: `Expedida en Catia La Mar, a los ${day} días del mes de ${month} de ${year}.`,
-                    fontSize: 9,
-                    margin: [0, 6, 0, 24],
-                },
-                {
-                    text: '________________________________________\nCoordinación de Registro Estudiantil',
-                    alignment: 'center',
-                    bold: true,
-                    fontSize: 9,
-                },
-                this.buildVerificationBlock(docRecord.verificationCode, now),
-            ],
+          unbreakable: true,
+          stack: [
+            {
+              text: `Expedida en Catia La Mar, a los ${day} días del mes de ${month} de ${year}.`,
+              fontSize: 9,
+              margin: [0, 6, 0, 24],
+            },
+            {
+              text: '________________________________________\nCoordinación de Registro Estudiantil',
+              alignment: 'center',
+              bold: true,
+              fontSize: 9,
+            },
+            this.buildVerificationBlock(docRecord.verificationCode, now),
+          ],
         },
       ],
       footer: (currentPage, pageCount) => ({
         margin: [40, 20, 40, 15],
         columns: [
-          {text: `Av. El Ejército, Catia La Mar, Estado La Guaira — RIF: G-20003807-1`, fontSize: 7.5, color: UMC_COLORS.navy, alignment:'center'},
+          {
+            text: `Av. El Ejército, Catia La Mar, Estado La Guaira — RIF: G-20003807-1`,
+            fontSize: 7.5,
+            color: UMC_COLORS.navy,
+            alignment: 'center',
+          },
         ],
       }),
     };
