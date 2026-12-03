@@ -2,7 +2,14 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 import { DayOfWeek, EnrollmentStatus, RecordStatus, DocumentType } from '@prisma/client';
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { buildPdfBuffer, formatShortDate, getUmcLogoBase64, NAUTILUS_TABLE_LAYOUT, semesterToLabel ,UMC_COLORS } from '../documents/utils/pdf-helpers.js';
+import {
+    buildPdfBuffer,
+    formatShortDate,
+    getUmcLogoBase64,
+    NAUTILUS_TABLE_LAYOUT,
+    semesterToLabel,
+    UMC_COLORS,
+} from '../documents/utils/pdf-helpers.js';
 import { AdminScheduleQueryDto } from './dto/admin-schedule-query.dto.js';
 
 const DAYS_ORDER: DayOfWeek[] = [
@@ -96,7 +103,7 @@ export class SchedulesService {
             select: { id: true, name: true, startDate: true, endDate: true },
         });
 
-        if (!term) throw new NotFoundException('No hay un período académico activo.')
+        if (!term) throw new NotFoundException('No hay un período académico activo.');
 
         return term;
     }
@@ -146,7 +153,9 @@ export class SchedulesService {
             select: { careerId: true, mentionId: true },
         });
 
-        if (!student?.careerId) throw new BadRequestException('El estudiante no tiene una carrera asignada.');
+        if (!student?.careerId) {
+            throw new BadRequestException('El estudiante no tiene una carrera asignada.');
+        }
 
         const passedRecords = await this.prisma.academicRecord.findMany({
             where: { userId, status: RecordStatus.PASSED },
@@ -170,12 +179,16 @@ export class SchedulesService {
             },
         });
 
-        const eligibleSubjectIds = careerSubjects.filter((subject) => {
+        const eligibleSubjectIds = careerSubjects
+            .filter((subject) => {
                 if (passedSubjectIds.has(subject.id)) return false;
-                return subject.prerequisites.every((p) => passedSubjectIds.has(p.prerequisiteSubjectId));
-            }).map((s) => s.id);
+                return subject.prerequisites.every((p) =>
+                    passedSubjectIds.has(p.prerequisiteSubjectId),
+                );
+            })
+            .map((s) => s.id);
 
-        if (eligibleSubjectIds.length === 0) return { academicTerm: term, sections: [] }
+        if (eligibleSubjectIds.length === 0) return { academicTerm: term, sections: [] };
 
         const sections = await this.prisma.section.findMany({
             where: {
@@ -241,9 +254,13 @@ export class SchedulesService {
             this.getStudentEnrolledSchedule(userId),
         ]);
 
-        if (!user) throw new NotFoundException('Estudiante no encontrado.')
+        if (!user) throw new NotFoundException('Estudiante no encontrado.');
 
-        if (schedule.sections.length === 0) throw new BadRequestException('No tienes materias inscritas en el período activo para generar un horario.');
+        if (schedule.sections.length === 0) {
+            throw new BadRequestException(
+                'No tienes materias inscritas en el período activo para generar un horario.',
+            );
+        }
 
         const subtitle = user.mention
             ? `${user.career?.name ?? 'N/A'} — Mención ${user.mention.name}`
@@ -308,10 +325,13 @@ export class SchedulesService {
             this.getTeacherSchedule(userId),
         ]);
 
-        if (!user) throw new NotFoundException('Docente no encontrado.')
+        if (!user) throw new NotFoundException('Docente no encontrado.');
 
-        if (schedule.sections.length === 0) throw new BadRequestException('No tienes secciones asignadas en el período activo para generar un horario.');
-    
+        if (schedule.sections.length === 0) {
+            throw new BadRequestException(
+                'No tienes secciones asignadas en el período activo para generar un horario.',
+            );
+        }
 
         const buffer = await this.buildSchedulePdf({
             title: 'HORARIO DE CLASES — DOCENTE',
@@ -342,7 +362,7 @@ export class SchedulesService {
             select: { id: true, code: true, name: true },
         });
 
-        if (!career) throw new NotFoundException(`Carrera con ID ${careerId} no encontrada.`)
+        if (!career) throw new NotFoundException(`Carrera con ID ${careerId} no encontrada.`);
 
         const sections = await this.prisma.section.findMany({
             where: {
@@ -395,7 +415,10 @@ export class SchedulesService {
             },
         });
 
-        const baseUrl = (process.env.FRONTEND_URL ?? 'http://localhost:5173').replace(/\/+$/, '');
+        const baseUrl = (process.env.FRONTEND_URL ?? 'http://localhost:5173')
+            .split(',')[0]
+            .trim()
+            .replace(/\/+$/, '');
         const verifyUrl = `${baseUrl}/verificar/${officialDoc.verificationCode}`;
 
         // 2. Agrupar secciones por Semestre (asc) -> Código de Sección (A, B, C...)
@@ -642,7 +665,10 @@ export class SchedulesService {
 
                 const totalCellHeight = span * rowHeight;
                 const estimatedTextHeight = 32;
-                const topMargin = Math.max(0, Math.floor((totalCellHeight - estimatedTextHeight) / 2));
+                const topMargin = Math.max(
+                    0,
+                    Math.floor((totalCellHeight - estimatedTextHeight) / 2),
+                );
 
                 row.push({
                     text: startingBlocks.map((b) => b.text).join('\n---\n'),
@@ -681,7 +707,16 @@ export class SchedulesService {
     // ==========================================
     // HELPER INTERNO: Constructor de PDF del Horario
     // ==========================================
-    private async buildSchedulePdf(params: { title: string; ownerLabel: string; ownerName: string; ownerId: string; subtitle: string; termName: string; sections: ReturnType<SchedulesService['formatSection']>[]; isTeacher: boolean;}): Promise<Buffer> {
+    private async buildSchedulePdf(params: {
+        title: string;
+        ownerLabel: string;
+        ownerName: string;
+        ownerId: string;
+        subtitle: string;
+        termName: string;
+        sections: ReturnType<SchedulesService['formatSection']>[];
+        isTeacher: boolean;
+    }): Promise<Buffer> {
         const logo = getUmcLogoBase64();
 
         const ROW_HEIGHT = 32;
@@ -697,7 +732,14 @@ export class SchedulesService {
         );
 
         const gridHeader: TableCell[] = [
-            { text: 'HORA', bold: true, color: '#FFFFFF', fillColor: UMC_COLORS.navy, alignment: 'center', fontSize: 7.5 },
+            {
+                text: 'HORA',
+                bold: true,
+                color: '#FFFFFF',
+                fillColor: UMC_COLORS.navy,
+                alignment: 'center',
+                fontSize: 7.5,
+            },
             ...DAYS_ORDER.map((day) => ({
                 text: DAY_LABELS[day].toUpperCase(),
                 bold: true,
@@ -725,7 +767,7 @@ export class SchedulesService {
                     color: UMC_COLORS.navy,
                     alignment: 'center',
                     fillColor: UMC_COLORS.bgCard,
-                    margin: [0, 5, 0, 0]
+                    margin: [0, 5, 0, 0],
                 },
             ];
 
@@ -762,7 +804,10 @@ export class SchedulesService {
                 // Centrado vertical aproximado según la cantidad de bloques que ocupa la materia
                 const totalCellHeight = span * ROW_HEIGHT;
                 const estimatedTextHeight = 36;
-                const topMargin = Math.max(0, Math.floor((totalCellHeight - estimatedTextHeight) / 2));
+                const topMargin = Math.max(
+                    0,
+                    Math.floor((totalCellHeight - estimatedTextHeight) / 2),
+                );
 
                 row.push({
                     text: startingBlocks.map((b) => b.text).join('\n---\n'),
@@ -818,9 +863,25 @@ export class SchedulesService {
                     width: '*',
                     alignment: 'center',
                     stack: [
-                        { text: 'UNIVERSIDAD NACIONAL EXPERIMENTAL MARÍTIMA DEL CARIBE', bold: true, fontSize: 11, color: UMC_COLORS.navy },
-                        { text: params.title, bold: true, fontSize: 9.5, color: UMC_COLORS.gold, margin: [0, 2, 0, 0] },
-                        { text: `Período Académico: ${params.termName}  |  Emitido: ${formatShortDate(new Date())}`, fontSize: 8, color: UMC_COLORS.slateMuted, margin: [0, 2, 0, 0] },
+                        {
+                            text: 'UNIVERSIDAD NACIONAL EXPERIMENTAL MARÍTIMA DEL CARIBE',
+                            bold: true,
+                            fontSize: 11,
+                            color: UMC_COLORS.navy,
+                        },
+                        {
+                            text: params.title,
+                            bold: true,
+                            fontSize: 9.5,
+                            color: UMC_COLORS.gold,
+                            margin: [0, 2, 0, 0],
+                        },
+                        {
+                            text: `Período Académico: ${params.termName}  |  Emitido: ${formatShortDate(new Date())}`,
+                            fontSize: 8,
+                            color: UMC_COLORS.slateMuted,
+                            margin: [0, 2, 0, 0],
+                        },
                     ],
                 },
                 { text: '', width: 42 },
@@ -839,8 +900,20 @@ export class SchedulesService {
                         widths: ['*', '*'],
                         body: [
                             [
-                                { text: `${params.ownerLabel}: ${params.ownerName} (${params.ownerId})`, bold: true, fontSize: 8.5, color: UMC_COLORS.slateDark, fillColor: UMC_COLORS.bgCard },
-                                { text: params.subtitle, fontSize: 8.5, color: UMC_COLORS.slateDark, alignment: 'right', fillColor: UMC_COLORS.bgCard },
+                                {
+                                    text: `${params.ownerLabel}: ${params.ownerName} (${params.ownerId})`,
+                                    bold: true,
+                                    fontSize: 8.5,
+                                    color: UMC_COLORS.slateDark,
+                                    fillColor: UMC_COLORS.bgCard,
+                                },
+                                {
+                                    text: params.subtitle,
+                                    fontSize: 8.5,
+                                    color: UMC_COLORS.slateDark,
+                                    alignment: 'right',
+                                    fillColor: UMC_COLORS.bgCard,
+                                },
                             ],
                         ],
                     },

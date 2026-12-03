@@ -312,10 +312,11 @@ export class GradingService {
 
                 await tx.academicRecord.upsert({
                     where: {
-                        userId_subjectId_academicTermId: {
+                        userId_subjectId_academicTermId_attempt: {
                             userId: enr.userId,
                             subjectId: section.subjectId,
                             academicTermId: section.academicTermId,
+                            attempt: 1,
                         },
                     },
                     update: { finalGrade, status },
@@ -323,6 +324,7 @@ export class GradingService {
                         userId: enr.userId,
                         subjectId: section.subjectId,
                         academicTermId: section.academicTermId,
+                        attempt: 1,
                         finalGrade,
                         status,
                     },

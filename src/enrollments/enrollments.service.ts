@@ -308,10 +308,11 @@ export class EnrollmentsService {
 
                 await tx.academicRecord.upsert({
                     where: {
-                        userId_subjectId_academicTermId: {
+                        userId_subjectId_academicTermId_attempt: {
                             userId,
                             subjectId: sec.subjectId,
                             academicTermId: activeTerm.id,
+                            attempt: 1,
                         },
                     },
                     update: { status: RecordStatus.IN_PROGRESS },
@@ -319,6 +320,7 @@ export class EnrollmentsService {
                         userId,
                         subjectId: sec.subjectId,
                         academicTermId: activeTerm.id,
+                        attempt: 1,
                         status: RecordStatus.IN_PROGRESS,
                     },
                 });
