@@ -235,13 +235,12 @@ export class OnboardingService {
     const failedItems = voucher.subjects.filter((s) => s.finalGrade < MIN_PASSING_GRADE);
 
     const approvedCredits = approvedItems.reduce((acc, s) => acc + s.subject.credits, 0);
-    const totalAttemptedCredits = voucher.subjects.reduce((acc, s) => acc + s.subject.credits, 0);
-    const weightedSum = voucher.subjects.reduce(
-      (acc, s) => acc + s.finalGrade * s.subject.credits,
-      0,
+    const weightedSum = approvedItems.reduce(
+        (acc, s) => acc + s.finalGrade * s.subject.credits,
+        0,
     );
     const weightedAverage =
-      totalAttemptedCredits > 0 ? (weightedSum / totalAttemptedCredits).toFixed(2) : 'N/A';
+        approvedCredits > 0 ? (weightedSum / approvedCredits).toFixed(2) : 'N/A';
 
     // Construir bloques de tablas por semestre
     const subjectsContent: Content[] = [];

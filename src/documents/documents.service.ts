@@ -464,7 +464,7 @@ export class DocumentsService {
         { text: 'Estatus', bold: true, alignment: 'center', fillColor: UMC_COLORS.navy, color: '#FFFFFF' },
       ],
     ];
-
+    const countedSubjectIds = new Set<number>();
     let attemptedCredits = 0;
     let passedCredits = 0;
     let weightedSum = 0;
@@ -488,13 +488,19 @@ export class DocumentsService {
       ]);
 
       for (const rec of semRecords) {
-        attemptedCredits += rec.subject.credits;
+        if (!countedSubjectIds.has(rec.subjectId)) {
+          countedSubjectIds.add(rec.subjectId);
+          attemptedCredits += rec.subject.credits;
+        }
+
+        // Solo las materias APROBADAS suman a UC aprobadas y al Índice (IRA)
         if (rec.status === RecordStatus.PASSED) {
           passedCredits += rec.subject.credits;
-        }
-        if (rec.finalGrade !== null) {
-          weightedSum += rec.finalGrade * rec.subject.credits;
-          gradedCredits += rec.subject.credits;
+
+          if (rec.finalGrade !== null) {
+            weightedSum += rec.finalGrade * rec.subject.credits;
+            gradedCredits += rec.subject.credits;
+          }
         }
 
         tableBody.push([
