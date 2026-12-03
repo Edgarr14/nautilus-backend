@@ -10,6 +10,7 @@ interface SubjectSeed {
   code: string;
   name: string;
   credits: number;
+  minCreditsRequired?: number;
   semester: number;
   type?: SubjectType;
   mention?: string;
@@ -63,7 +64,7 @@ const CATALOG: CareerCatalog[] = [
       { code: 'FIS-324', name: 'Física II', credits: 4, semester: 3, prereq: ['FIS-214'] },
       { code: 'MAT-302', name: 'Matemática Discreta', credits: 2, semester: 3, prereq: ['ALG-203'] },
       { code: 'BDD-304', name: 'Base de Datos', credits: 4, semester: 3, prereq: ['EDD-203'] },
-      { code: 'TEC-303', name: 'Teoría Económica', credits: 3, semester: 3 },
+      { code: 'TEC-303', name: 'Teoría Económica', credits: 3, semester: 3 , minCreditsRequired: 30},
       // Semestre IV
       { code: 'ING-443', name: 'Inglés IV', credits: 3, semester: 4, prereq: ['ING-333'] },
       { code: 'LAF-422', name: 'Laboratorio de Física II', credits: 2, semester: 4, prereq: ['LAF-312', 'FIS-324'] },
@@ -75,34 +76,34 @@ const CATALOG: CareerCatalog[] = [
       // Semestre V
       { code: 'ING-553', name: 'Inglés V', credits: 3, semester: 5, prereq: ['ING-443'] },
       { code: 'LAD-502', name: 'Laboratorio de Datos', credits: 2, semester: 5, prereq: ['BDD-304'] },
-      { code: 'SSC-502', name: 'Servicio Social Comunitario', credits: 2, semester: 5 },
+      { code: 'SSC-502', name: 'Servicio Social Comunitario', credits: 2, semester: 5 , minCreditsRequired: 100},
       { code: 'EYP-503', name: 'Estadística y Probabilidad', credits: 3, semester: 5, prereq: ['CAL-334'] },
       { code: 'TDG-524', name: 'Tecnología Digital II', credits: 4, semester: 5, prereq: ['TDG-414'] },
       { code: 'PRO-523', name: 'Programación II', credits: 3, semester: 5, prereq: ['PRO-413'] },
       { code: 'SOP-513', name: 'Sistemas Operativos I', credits: 3, semester: 5, prereq: ['ADC-403'] },
-      { code: 'RYT-502', name: 'Seminario de Redes y Telecomunicaciones', credits: 2, semester: 5, mention: 'Redes y Telecomunicaciones', prereq: ['FDR-403'] },
+      { code: 'RYT-502', name: 'Seminario de Redes y Telecomunicaciones', credits: 2, semester: 5, mention: 'Redes y Telecomunicaciones', prereq: ['FDR-403'], minCreditsRequired: 80 },
       { code: 'GDT-502', name: 'Seminario de Gestión de Datos', credits: 2, semester: 5, mention: 'Gestión de Datos', prereq: ['BDD-304'] },
       { code: 'SSI-502', name: 'Seminario de Seguridad Informática', credits: 2, semester: 5, mention: 'Seguridad Informática', prereq: ['BDD-304'] },
       { code: 'SAP-502', name: 'Seminario de Automatización de Procesos', credits: 2, semester: 5, mention: 'Automatización de Procesos', prereq: ['TDG-414'] },
-      { code: 'OYP-502', name: 'Organización y Programación del Trabajo', credits: 2, semester: 5, type: SubjectType.ELECTIVE },
-      { code: 'GRH-502', name: 'Gestión de Relaciones Humanas', credits: 2, semester: 5, type: SubjectType.ELECTIVE },
-      { code: 'TYD-502', name: 'Teorías y Técnicas de Decisión', credits: 2, semester: 5, type: SubjectType.ELECTIVE },
+      { code: 'OYP-502', name: 'Organización y Programación del Trabajo', credits: 2, semester: 5, type: SubjectType.ELECTIVE , minCreditsRequired: 70},
+      { code: 'GRH-502', name: 'Gestión de Relaciones Humanas', credits: 2, semester: 5, type: SubjectType.ELECTIVE, minCreditsRequired: 70 },
+      { code: 'TYD-502', name: 'Teorías y Técnicas de Decisión', credits: 2, semester: 5, type: SubjectType.ELECTIVE, minCreditsRequired: 70 },
       // Semestre VI
       { code: 'ING-663', name: 'Inglés VI', credits: 3, semester: 6, prereq: ['ING-553'] },
       { code: 'SOP-623', name: 'Sistemas Operativos II', credits: 3, semester: 6, prereq: ['SOP-513'] },
       { code: 'ISF-614', name: 'Ingeniería del Software I', credits: 4, semester: 6, prereq: ['PRO-523', 'SOP-513'] },
       { code: 'CAL-604', name: 'Cálculo Numérico', credits: 4, semester: 6, prereq: ['CAL-444'] },
       { code: 'PRO-633', name: 'Programación III', credits: 3, semester: 6, prereq: ['PRO-523'] },
-      { code: 'MEI-612', name: 'Metodología de la Investigación I', credits: 2, semester: 6, prereq: ['TID-102'] },
+      { code: 'MEI-612', name: 'Metodología de la Investigación I', credits: 2, semester: 6, prereq: ['TID-102'] , minCreditsRequired: 90},
       { code: 'RCB-613', name: 'Redes Cableadas I', credits: 3, semester: 6, mention: 'Redes y Telecomunicaciones', prereq: ['RYT-502'] },
       { code: 'TCS-603', name: 'Tecnología Cliente/Servidor', credits: 3, semester: 6, mention: 'Gestión de Datos', prereq: ['GDT-502'] },
       { code: 'ARD-603', name: 'Análisis y Reconocimiento de Delitos Informáticos', credits: 3, semester: 6, mention: 'Seguridad Informática', prereq: ['SSI-502'] },
       { code: 'PGC-603', name: 'Programación de Circuitos', credits: 3, semester: 6, mention: 'Automatización de Procesos', prereq: ['SAP-502'] },
       { code: 'RMM-602', name: 'Reparación y Mantenimiento de Micros', credits: 2, semester: 6, type: SubjectType.ELECTIVE, prereq: ['ADC-403', 'TDG-524'] },
-      { code: 'DAC-602', name: 'Diseño Asistido por el Computador', credits: 2, semester: 6, type: SubjectType.ELECTIVE },
+      { code: 'DAC-602', name: 'Diseño Asistido por el Computador', credits: 2, semester: 6, type: SubjectType.ELECTIVE , minCreditsRequired: 90},
       // Semestre VII
       { code: 'ING-773', name: 'Inglés VII', credits: 3, semester: 7, prereq: ['ING-663'] },
-      { code: 'IOP-703', name: 'Investigación de Operaciones', credits: 3, semester: 7, prereq: ['ALG-203', 'EYP-503'] },
+      { code: 'IOP-703', name: 'Investigación de Operaciones', credits: 3, semester: 7, prereq: ['ALG-203', 'EYP-503'] , minCreditsRequired:100},
       { code: 'ISF-724', name: 'Ingeniería de Software II', credits: 4, semester: 7, prereq: ['ISF-614'] },
       { code: 'SDS-703', name: 'Sistemas de Señales', credits: 3, semester: 7, prereq: ['LAF-422', 'CAL-444'] },
       { code: 'PRW-703', name: 'Programación Web', credits: 3, semester: 7, prereq: ['PRO-633'] },
@@ -111,14 +112,14 @@ const CATALOG: CareerCatalog[] = [
       { code: 'SGD-703', name: 'Seguridad de Datos', credits: 3, semester: 7, mention: 'Gestión de Datos', prereq: ['TCS-603'] },
       { code: 'SIN-703', name: 'Seguridad Informática', credits: 3, semester: 7, mention: 'Seguridad Informática', prereq: ['ARD-603'] },
       { code: 'ELT-703', name: 'Electrónica', credits: 3, semester: 7, mention: 'Automatización de Procesos', prereq: ['PGC-603'] },
-      { code: 'ARH-702', name: 'Administración de Recursos Humanos', credits: 2, semester: 7, type: SubjectType.ELECTIVE, prereq: ['OYP-502', 'GRH-502'] },
+      { code: 'ARH-702', name: 'Administración de Recursos Humanos', credits: 2, semester: 7, type: SubjectType.ELECTIVE, prereq: ['OYP-502', 'GRH-502'], minCreditsRequired: 100 },
       { code: 'TGR-702', name: 'Técnicas Gerenciales', credits: 2, semester: 7, type: SubjectType.ELECTIVE, prereq: ['OYP-502', 'TYD-502'] },
       { code: 'SAU-702', name: 'Sistemas Automatizados', credits: 2, semester: 7, type: SubjectType.ELECTIVE, prereq: ['ISF-614'] },
       // Semestre VIII
-      { code: 'IEN-803', name: 'Ingeniería Económica', credits: 3, semester: 8, prereq: ['TEC-303'] },
-      { code: 'FDD-802', name: 'Fundamentos del Derecho', credits: 2, semester: 8 },
+      { code: 'IEN-803', name: 'Ingeniería Económica', credits: 3, semester: 8, prereq: ['TEC-303'] ,minCreditsRequired: 120},
+      { code: 'FDD-802', name: 'Fundamentos del Derecho', credits: 2, semester: 8 , minCreditsRequired:120},
       { code: 'TRD-814', name: 'Transmisión de Datos I', credits: 4, semester: 8, prereq: ['SDS-703'] },
-      { code: 'CTB-803', name: 'Contabilidad General', credits: 3, semester: 8 },
+      { code: 'CTB-803', name: 'Contabilidad General', credits: 3, semester: 8 , minCreditsRequired: 100},
       { code: 'PRE-803', name: 'Programación Emergente', credits: 3, semester: 8, prereq: ['PRW-703'] },
       { code: 'FEP-803', name: 'Formulación y Evaluación de Proyectos de Ingeniería', credits: 3, semester: 8, prereq: ['ISF-724', 'MEI-722'] },
       { code: 'RIB-813', name: 'Redes Inalámbricas I', credits: 3, semester: 8, mention: 'Redes y Telecomunicaciones', prereq: ['RCB-723'] },
@@ -126,11 +127,11 @@ const CATALOG: CareerCatalog[] = [
       { code: 'CRP-803', name: 'Criptografía', credits: 3, semester: 8, mention: 'Seguridad Informática', prereq: ['SIN-703'] },
       { code: 'MET-803', name: 'Mecatrónica', credits: 3, semester: 8, mention: 'Automatización de Procesos', prereq: ['ELT-703'] },
       { code: 'SAM-802', name: 'Seguridad Ambiental y Medio Ambiente', credits: 2, semester: 8, type: SubjectType.ELECTIVE, prereq: ['ARH-702'] },
-      { code: 'PRD-802', name: 'Producción', credits: 2, semester: 8, type: SubjectType.ELECTIVE, prereq: ['EYP-503', 'IOP-703'] },
+      { code: 'PRD-802', name: 'Producción', credits: 2, semester: 8, type: SubjectType.ELECTIVE, prereq: ['EYP-503', 'IOP-703'], minCreditsRequired: 130 },
       { code: 'MAD-802', name: 'Modelos Administrativos', credits: 2, semester: 8, type: SubjectType.ELECTIVE, prereq: ['OYP-502', 'ARH-702'] },
       // Semestre IX
       { code: 'AUS-904', name: 'Auditoría de Sistemas', credits: 4, semester: 9, prereq: ['ISF-724'] },
-      { code: 'ETP-902', name: 'Ética Profesional', credits: 2, semester: 9 },
+      { code: 'ETP-902', name: 'Ética Profesional', credits: 2, semester: 9, minCreditsRequired: 153 },
       { code: 'TEL-903', name: 'Transacciones Electrónicas', credits: 3, semester: 9, prereq: ['TRD-814', 'FDD-802'] },
       { code: 'TRD-924', name: 'Transmisión de Datos II', credits: 4, semester: 9, prereq: ['TRD-814'] },
       { code: 'PRO-903', name: 'Programación Multimedia', credits: 3, semester: 9, prereq: ['PRE-803'] },
@@ -142,9 +143,9 @@ const CATALOG: CareerCatalog[] = [
       { code: 'RPV-902', name: 'VPN Redes Privadas Virtuales', credits: 2, semester: 9, type: SubjectType.ELECTIVE, prereq: ['RIB-813', 'ABD-813', 'CRP-803'] },
       { code: 'DCM-902', name: 'Diseño y Control de Modelos', credits: 2, semester: 9, type: SubjectType.ELECTIVE, prereq: ['EYP-503', 'IOP-703'] },
       { code: 'CEP-902', name: 'Control Estadístico de Procesos', credits: 2, semester: 9, type: SubjectType.ELECTIVE, prereq: ['EYP-503', 'IOP-703'] },
-      { code: 'TLP-902', name: 'Teoría de Lenguajes de Programación', credits: 2, semester: 9, type: SubjectType.ELECTIVE },
+      { code: 'TLP-902', name: 'Teoría de Lenguajes de Programación', credits: 2, semester: 9, type: SubjectType.ELECTIVE , minCreditsRequired: 158},
       // Semestre X
-      { code: 'PAP-10020', name: 'Pasantías Profesionales', credits: 20, semester: 10 },
+      { code: 'PAP-10020', name: 'Pasantías Profesionales', credits: 20, semester: 10, minCreditsRequired: 205 },
     ],
   },
 

@@ -161,10 +161,14 @@ export class SchedulesService {
             where: { userId, status: RecordStatus.PASSED },
             select: {
                 subjectId: true,
-                subject: { select: { semester: true, type: true } },
+                subject: { select: { semester: true, type: true, credits: true } },
             },
         });
         const passedSubjectIds = new Set(passedRecords.map((r) => r.subjectId));
+        const passedCredits = passedRecords.reduce(
+            (acc, r) => acc + r.subject.credits,
+            0,
+        );
         const passedElectiveSemesters = new Set(passedRecords.filter((r) => r.subject.type === SubjectType.ELECTIVE).map((r) => r.subject.semester));
 
         const careerSubjects = await this.prisma.subject.findMany({
@@ -179,6 +183,7 @@ export class SchedulesService {
                 id: true,
                 semester: true,
                 type: true,
+                minCreditsRequired: true,
                 prerequisites: {
                     select: { prerequisiteSubjectId: true },
                 },
@@ -189,6 +194,8 @@ export class SchedulesService {
             .filter((subject) => {
                 if (passedSubjectIds.has(subject.id)) return false;
                 if (subject.type === SubjectType.ELECTIVE && passedElectiveSemesters.has(subject.semester)) return false;
+                if (passedCredits < subject.minCreditsRequired) return false;
+                
                 return subject.prerequisites.every((p) => passedSubjectIds.has(p.prerequisiteSubjectId),);
             })
             .map((s) => s.id);
