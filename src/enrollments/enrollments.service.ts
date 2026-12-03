@@ -65,7 +65,7 @@ export class EnrollmentsService {
                     where: { status: RecordStatus.PASSED },
                     select: { 
                         subjectId: true,
-                        subject: {select : {semester: true, type: true}}
+                        subject: {select : {semester: true, type: true, credits: true}}
                      },
                 },
                 enrollments: {
@@ -91,6 +91,11 @@ export class EnrollmentsService {
 
         const passedIds = new Set(student.academicRecords.map((r) => r.subjectId))
         const enrolledSubjectIds = new Set(student.enrollments.map((e) => e.section.subjectId))
+
+        const passedCredits = student.academicRecords.reduce(
+            (acc, r) => acc + r.subject.credits,
+            0,
+        );
 
         const coveredElectiveSemesters = new Set<number>();
 
@@ -135,6 +140,7 @@ export class EnrollmentsService {
         const eligibleSubjects = subjects.filter(
             (subj) => {
                 if(subj.type === SubjectType.ELECTIVE && coveredElectiveSemesters.has(subj.semester)) return false
+                if(passedCredits < subj.minCreditsRequired) return false
                 return subj.prerequisites.every((p) => passedIds.has(p.prerequisiteSubjectId))
             }
         ).map(
@@ -212,7 +218,10 @@ export class EnrollmentsService {
                 include: {
                     academicRecords: {
                         where: { status: RecordStatus.PASSED },
-                        select: { subjectId: true },
+                        select: { 
+                            subjectId: true,
+                            subject: { select: { semester: true, type: true, credits: true } }
+                        },
                     },
                     enrollments: {
                         where: {
@@ -259,6 +268,15 @@ export class EnrollmentsService {
             }
 
             const passedIds = new Set(student.academicRecords.map((r) => r.subjectId));
+            const passedCredits = student.academicRecords.reduce(
+                (acc, r) => acc + r.subject.credits,
+                0,
+            );
+            const coveredElectiveSemesters = new Set<number>(
+                student.academicRecords
+                    .filter((r) => r.subject.type === SubjectType.ELECTIVE)
+                    .map((r) => r.subject.semester),
+            );
             const alreadyEnrolledSubjectIds = new Set(student.enrollments.map((e) => e.section.subjectId));
             const requestedSubjectIds = new Set<number>();
 
@@ -276,6 +294,21 @@ export class EnrollmentsService {
 
                 if (alreadyEnrolledSubjectIds.has(subj.id) || requestedSubjectIds.has(subj.id)) {
                     throw new ConflictException(`No puedes inscribir más de una sección de la materia ${subj.code}.`);
+                }
+
+                if (subj.type === SubjectType.ELECTIVE) {
+                    if (coveredElectiveSemesters.has(subj.semester)) {
+                        throw new BadRequestException(
+                            `Ya tienes aprobada o seleccionada una electiva para el semestre ${subj.semester} (${subj.code}).`,
+                        );
+                    }
+                    coveredElectiveSemesters.add(subj.semester);
+                }
+
+                if (passedCredits < subj.minCreditsRequired) {
+                    throw new BadRequestException(
+                        `Necesitas al menos ${subj.minCreditsRequired} UC aprobadas para inscribir ${subj.code} (actualmente tienes ${passedCredits} UC).`,
+                    );
                 }
 
                 const missingPrereqs = subj.prerequisites.filter((p) => !passedIds.has(p.prerequisiteSubjectId));
