@@ -36,8 +36,8 @@ Asegúrate de tener instalado en tu equipo:
 
 ### 1. Clonar el repositorio
 ```bash
-git clone <URL_DEL_REPOSITORIO>
-cd <CARPETA_DEL_BACKEND>
+git clone https://github.com/Edgarr14/nautilus-backend.git
+cd nautilus-backend
 ```
 
 ### 2. Instalar dependencias
@@ -54,7 +54,6 @@ DATABASE_URL="postgresql://postgres:tu_password@localhost:5432/nautilus_db?schem
 
 # Seguridad JWT
 JWT_SECRET="tu_clave_secreta_super_segura"
-JWT_EXPIRES_IN="1d"
 
 # Puerto del servidor
 PORT=3000
