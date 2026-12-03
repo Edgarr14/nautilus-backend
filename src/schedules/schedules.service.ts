@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { DayOfWeek, EnrollmentStatus, RecordStatus, DocumentType } from '@prisma/client';
+import { DayOfWeek, EnrollmentStatus, RecordStatus, DocumentType, SubjectType } from '@prisma/client';
 import type { Content, TableCell, TDocumentDefinitions } from 'pdfmake/interfaces.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -159,9 +159,13 @@ export class SchedulesService {
 
         const passedRecords = await this.prisma.academicRecord.findMany({
             where: { userId, status: RecordStatus.PASSED },
-            select: { subjectId: true },
+            select: {
+                subjectId: true,
+                subject: { select: { semester: true, type: true } },
+            },
         });
         const passedSubjectIds = new Set(passedRecords.map((r) => r.subjectId));
+        const passedElectiveSemesters = new Set(passedRecords.filter((r) => r.subject.type === SubjectType.ELECTIVE).map((r) => r.subject.semester));
 
         const careerSubjects = await this.prisma.subject.findMany({
             where: {
@@ -173,6 +177,8 @@ export class SchedulesService {
             },
             select: {
                 id: true,
+                semester: true,
+                type: true,
                 prerequisites: {
                     select: { prerequisiteSubjectId: true },
                 },
@@ -182,9 +188,8 @@ export class SchedulesService {
         const eligibleSubjectIds = careerSubjects
             .filter((subject) => {
                 if (passedSubjectIds.has(subject.id)) return false;
-                return subject.prerequisites.every((p) =>
-                    passedSubjectIds.has(p.prerequisiteSubjectId),
-                );
+                if (subject.type === SubjectType.ELECTIVE && passedElectiveSemesters.has(subject.semester)) return false;
+                return subject.prerequisites.every((p) => passedSubjectIds.has(p.prerequisiteSubjectId),);
             })
             .map((s) => s.id);
 

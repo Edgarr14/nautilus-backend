@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateEnrollmentDto } from './dto/create-enrollment.dto.js';
-import { EnrollmentStatus, RecordStatus, DayOfWeek } from '@prisma/client';
+import { EnrollmentStatus, RecordStatus, SubjectType , DayOfWeek } from '@prisma/client';
 
 const MAX_CREDITS_PER_TERM = 25;
 const MAX_WITHDRAWALS_PER_TERM = 2;
@@ -63,14 +63,24 @@ export class EnrollmentsService {
             include: {
                 academicRecords: {
                     where: { status: RecordStatus.PASSED },
-                    select: { subjectId: true },
+                    select: { 
+                        subjectId: true,
+                        subject: {select : {semester: true, type: true}}
+                     },
                 },
                 enrollments: {
                     where: {
                         status: EnrollmentStatus.ENROLLED,
                         section: { academicTermId: activeTerm.id },
                     },
-                    select: { section: { select: { subjectId: true } } },
+                    select: { 
+                        section: { 
+                            select: { 
+                                subjectId: true,
+                                subject: {select : {semester: true, type: true}}
+                            }
+                        } 
+                    },
                 },
             },
         });
@@ -81,6 +91,19 @@ export class EnrollmentsService {
 
         const passedIds = new Set(student.academicRecords.map((r) => r.subjectId))
         const enrolledSubjectIds = new Set(student.enrollments.map((e) => e.section.subjectId))
+
+        const coveredElectiveSemesters = new Set<number>();
+
+        for (const r of student.academicRecords) {
+            if (r.subject.type === SubjectType.ELECTIVE) {
+                coveredElectiveSemesters.add(r.subject.semester);
+            }
+        }
+        for (const e of student.enrollments) {
+            if (e.section.subject.type === SubjectType.ELECTIVE) {
+                coveredElectiveSemesters.add(e.section.subject.semester);
+            }
+        }
 
         // Trae materias de la carrera del estudiante (comunes o con mención) que tengan secciones en el semestre activo
         const subjects = await this.prisma.subject.findMany({
@@ -110,7 +133,10 @@ export class EnrollmentsService {
 
         //Filtra solo las materias cuyas prelaciones estén todas aprobadas
         const eligibleSubjects = subjects.filter(
-            (subj) => subj.prerequisites.every((p) => passedIds.has(p.prerequisiteSubjectId))
+            (subj) => {
+                if(subj.type === SubjectType.ELECTIVE && coveredElectiveSemesters.has(subj.semester)) return false
+                return subj.prerequisites.every((p) => passedIds.has(p.prerequisiteSubjectId))
+            }
         ).map(
             (subj) => ({
                 id: subj.id,
