@@ -10,19 +10,18 @@ export class AuthController {
     constructor(private readonly authService: AuthService) {}
 
     @Post('register')
-    register(@Body() registerDto: RegisterDto){
-        return this.authService.registerUser(registerDto);
+    register(@Body() dto: RegisterDto){
+        return this.authService.registerUser(dto);
     }
 
     @Post('login')
-    login(@Body() loginDto: LoginDto){
-        return this.authService.loginUser(loginDto)
+    login(@Body() dto: LoginDto){
+        return this.authService.loginUser(dto)
     }
 
     @Get('me')
     @UseGuards(JwtAuthGuard)
     me(@Req() req: Request){
-        const userId = req.user!.sub;
-        return this.authService.getProfile(userId)
+        return this.authService.getProfile(req.user!.sub)
     }
 }
